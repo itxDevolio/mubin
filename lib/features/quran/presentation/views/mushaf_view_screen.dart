@@ -501,8 +501,8 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
 
   Widget _buildLineWidget(QuranLine line, bool isDark, int pageNumber) {
     final bool isPage1Or2 = pageNumber == 1 || pageNumber == 2;
-    final double textFontSize = isPage1Or2 ? 36.0 : 54.0;
-    final double basmallahFontSize = isPage1Or2 ? 18.0 : 24.0;
+    final double textFontSize = isPage1Or2 ? 22.0 : 28.0;
+    final double basmallahFontSize = isPage1Or2 ? 12.0 : 18.0;
 
     if (line.lineType == 'surah_name') {
       final sNum = line.surahNumber ?? 1;
@@ -604,51 +604,51 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
       );
     }
 
+    final textSpans = line.words.expand((word) {
+      final wordSurah =
+          int.tryParse((word['surah'] ?? 1).toString()) ?? 1;
+      final wordAyah =
+          int.tryParse((word['ayah'] ?? 1).toString()) ?? 1;
+      final wordVerseId = wordSurah * 1000 + wordAyah;
+
+      final isSelected =
+          _selectedSurah == wordSurah && _selectedAyah == wordAyah;
+      final isHighlighted =
+          widget.highlightVerseId != null &&
+              widget.highlightVerseId == wordVerseId;
+
+      Color textColor;
+      if (isSelected ||
+          (isHighlighted && !widget.isBookmarkHighlight)) {
+        textColor = AppColors.accentGold;
+      } else if (isHighlighted && widget.isBookmarkHighlight) {
+        textColor = AppColors.primaryTeal;
+      } else {
+        textColor = isDark ? Colors.white : Colors.black87;
+      }
+
+      final wordStyle = TextStyle(
+        fontFamily: 'IndoPakFont',
+        fontSize: textFontSize,
+        height: 1.02,
+        color: textColor,
+        backgroundColor: Colors.transparent,
+      );
+
+      return _buildWordSpans(
+        word['text']?.toString() ?? '',
+        wordStyle,
+        () => _onWordTapped(wordSurah, wordAyah, word),
+        () => _onWordLongPressed(wordSurah, wordAyah, word),
+      );
+    }).toList();
+
     return Container(
       alignment: Alignment.center,
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text.rich(
-          TextSpan(
-            children: line.words.expand((word) {
-              final wordSurah =
-                  int.tryParse((word['surah'] ?? 1).toString()) ?? 1;
-              final wordAyah =
-                  int.tryParse((word['ayah'] ?? 1).toString()) ?? 1;
-              final wordVerseId = wordSurah * 1000 + wordAyah;
-
-              final isSelected =
-                  _selectedSurah == wordSurah && _selectedAyah == wordAyah;
-              final isHighlighted =
-                  widget.highlightVerseId != null &&
-                      widget.highlightVerseId == wordVerseId;
-
-              Color textColor;
-              if (isSelected ||
-                  (isHighlighted && !widget.isBookmarkHighlight)) {
-                textColor = AppColors.accentGold;
-              } else if (isHighlighted && widget.isBookmarkHighlight) {
-                textColor = AppColors.primaryTeal;
-              } else {
-                textColor = isDark ? Colors.white : Colors.black87;
-              }
-
-              final wordStyle = TextStyle(
-                fontFamily: 'IndoPakFont',
-                fontSize: textFontSize,
-                height: 1.02,
-                color: textColor,
-                backgroundColor: Colors.transparent,
-              );
-
-              return _buildWordSpans(
-                word['text']?.toString() ?? '',
-                wordStyle,
-                () => _onWordTapped(wordSurah, wordAyah, word),
-                () => _onWordLongPressed(wordSurah, wordAyah, word),
-              );
-            }).toList(),
-          ),
+          TextSpan(children: textSpans),
           textAlign: TextAlign.center,
           textDirection: TextDirection.rtl,
         ),
