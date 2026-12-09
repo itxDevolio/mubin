@@ -45,27 +45,23 @@ final hadithProvider = NotifierProvider<HadithNotifier, HadithState>(() {
 });
 
 class HadithLanguageNotifier extends Notifier<String> {
-  String? _userSelectedLang;
-
   @override
   String build() {
     final settings = ref.watch(settingsControllerProvider);
-    if (_userSelectedLang != null) {
-      return _userSelectedLang!;
-    }
     if (settings.language == 'en') {
       return 'en';
     } else if (settings.language == 'ur') {
       return 'ur';
     } else if (settings.language == 'ps') {
-      return 'ps';
+      // In Pashto mode, default to Urdu ('ur'), unless explicitly set to 'en'
+      if (state == 'en') return 'en';
+      return 'ur';
     } else {
       return 'ur';
     }
   }
 
   void setHadithLanguage(String lang) {
-    _userSelectedLang = lang;
     state = lang;
   }
 }
