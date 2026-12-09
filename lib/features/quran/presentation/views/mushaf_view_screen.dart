@@ -507,9 +507,21 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
       final sNum = line.surahNumber ?? 1;
       final surahName = quran.getSurahNameArabic(sNum);
       final verseCount = quran.getVerseCount(sNum);
-      final place = quran.getPlaceOfRevelation(sNum) == 'Makkah'
-          ? 'مكية'
-          : 'مدنية';
+      final rawRevelation = quran.getPlaceOfRevelation(sNum);
+
+      final settings = ref.read(settingsControllerProvider);
+      final isUrdu = settings.language == 'ur';
+      final isPashto = settings.language == 'ps';
+
+      final revelationPlace = isUrdu
+          ? (rawRevelation == 'Makkah' ? 'مَكِّيَّة' : 'مَدَنِيَّة')
+          : (isPashto
+              ? (rawRevelation == 'Makkah' ? 'مَكِّيَّة' : 'مَدَنِيَّة')
+              : (rawRevelation == 'Makkah' ? 'مَكِّيَّةٌ' : 'مَدَنِيَّةٌ'));
+
+      final versesText = isUrdu || isPashto
+          ? '$verseCount آيات'
+          : '$verseCount آيَات';
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -540,7 +552,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
                   textDirection: TextDirection.rtl,
                 ),
                 Text(
-                  '$verseCount آيات',
+                  versesText,
                   style: TextStyle(
                     fontFamily: 'IndoPakFont',
                     fontSize: textFontSize * 0.8,
@@ -549,7 +561,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
                   textDirection: TextDirection.rtl,
                 ),
                 Text(
-                  place,
+                  revelationPlace,
                   style: TextStyle(
                     fontFamily: 'IndoPakFont',
                     fontSize: textFontSize * 0.8,
