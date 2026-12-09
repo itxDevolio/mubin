@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mubin/core/app_colors.dart';
 import 'package:mubin/core/services/ad_helper.dart';
 import 'package:quran/quran.dart' as quran;
+import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../../core/services/settings_controller.dart';
 import '../../../../core/utils/quran_utils.dart';
 import '../controllers/quran_progress_controller.dart';
@@ -60,6 +61,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
   @override
   void initState() {
     super.initState();
+    WakelockPlus.enable();
     if (widget.initialPage != null) {
       _currentPage = widget.initialPage!.clamp(1, _totalPages);
       _pageController = PageController(initialPage: _currentPage - 1);
@@ -72,7 +74,6 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
       _isLoadingPage = true;
       _resolveInitialPage();
     }
-    _preloadAllPagesInBackground();
   }
 
   Future<void> _resolveInitialPage() async {
@@ -137,6 +138,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
 
   @override
   void dispose() {
+    WakelockPlus.disable();
     _pageController.dispose();
     super.dispose();
   }
