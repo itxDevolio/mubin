@@ -267,10 +267,6 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
     final isDark = Theme
         .of(context)
         .brightness == Brightness.dark;
-    final settings = ref.watch(settingsControllerProvider);
-    final isUrdu = settings.language == 'ur';
-    final isPashto = settings.language == 'ps';
-    final bool isRtl = isUrdu || isPashto;
 
     if (_isLoadingPage) {
       return Scaffold(
@@ -301,10 +297,10 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          isRtl ? "القرآن المجید" : "Al-Quran Al-Kareem",
+        title: const Text(
+          "القرآن المجید",
           style: TextStyle(
-            fontFamily: isRtl ? 'Amiri' : 'Poppins',
+            fontFamily: 'Amiri',
             fontSize: 18,
             fontWeight: FontWeight.bold,
             color: AppColors.primaryTeal,
@@ -315,7 +311,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
         child: PageView.builder(
           controller: _pageController,
           itemCount: _totalPages,
-          reverse: isRtl, // True for Urdu/Pashto (RTL), False for English (LTR)
+          reverse: true, // Always traditional Right-to-Left Mushaf reading direction regardless of language
           onPageChanged: (idx) {
             final newPage = idx + 1;
             setState(() {
@@ -385,7 +381,6 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
                       pageNumber,
                       juzNum,
                       isDark,
-                      isRtl,
                       hasNewSurah: hasNewSurah,
                       startingSurah: startingSurahNum,
                     ),
@@ -398,10 +393,13 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  // 2. Lines Body (Uniform spacing for clean real Mushaf feeling)
+                  // 2. Lines Body (Centered and compact for page 1 & 2, spaceBetween for others)
                   Expanded(
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisAlignment:
+                      (pageNumber == 1 || pageNumber == 2)
+                          ? MainAxisAlignment.center
+                          : MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: lines
                           .asMap()
@@ -419,15 +417,19 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
                         }
 
                         return Container(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 1.0,
+                          padding: EdgeInsets.symmetric(
+                            vertical: (pageNumber == 1 || pageNumber == 2)
+                                ? 2.0
+                                : 0.5,
                             horizontal: 4.0,
                           ),
-                          child: _buildLineWidget(line, isDark, pageNumber, isRtl),
+                          child: _buildLineWidget(line, isDark, pageNumber),
                         );
                       }).toList(),
                     ),
                   ),
+
+                  // 3. Real Mushaf Bottom Footer (Removed)
                 ],
               ),
             );
@@ -439,8 +441,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
 
   Widget _buildRealMushafTopHeader(int pageNumber,
       int juzNum,
-      bool isDark,
-      bool isRtl, {
+      bool isDark, {
         bool hasNewSurah = false,
         int? startingSurah,
       }) {
@@ -449,30 +450,29 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
       final pageData = quran.getPageData(pageNumber);
       if (pageData.isNotEmpty) {
         final sNum = startingSurah ?? (pageData.first['surah'] as int);
-        surahTitle = isRtl
-            ? quran.getSurahNameArabic(sNum)
-            : quran.getSurahNameEnglish(sNum);
+        surahTitle = quran.getSurahNameArabic(sNum);
       }
     } catch (_) {}
 
     final juzName = (juzNum >= 1 && juzNum <= 30)
-        ? (isRtl ? QuranUtils.juzNamesArabic[juzNum - 1] : 'Juz $juzNum')
-        : (isRtl ? 'الجزء $juzNum' : 'Juz $juzNum');
+        ? QuranUtils.juzNamesArabic[juzNum - 1]
+        : 'الجزء $juzNum';
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
       children: [
+        // Left: Juz Name (not number)
         Text(
           juzName,
           style: TextStyle(
-            fontFamily: isRtl ? 'Amiri' : 'Poppins',
+            fontFamily: 'Amiri',
             fontSize: 12,
             fontWeight: FontWeight.bold,
             color: isDark ? Colors.white60 : Colors.black54,
           ),
-          textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+          textDirection: TextDirection.rtl,
         ),
+        // Center: Clean smaller page number without background box
         Text(
           '$pageNumber',
           style: TextStyle(
@@ -482,33 +482,33 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
             color: isDark ? Colors.white70 : AppColors.primaryTeal,
           ),
         ),
+        // Right: Surah Name in Arabic (only name, no ayat or maki/madani)
         Text(
           surahTitle,
           style: TextStyle(
-            fontFamily: isRtl ? 'Amiri' : 'Poppins',
-            fontSize: isRtl ? 13 : 12,
+            fontFamily: 'Amiri',
+            fontSize: 13,
             fontWeight: FontWeight.bold,
             color: isDark ? Colors.white70 : Colors.black87,
           ),
-          textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+          textDirection: TextDirection.rtl,
         ),
       ],
     );
   }
 
-  Widget _buildLineWidget(QuranLine line, bool isDark, int pageNumber, bool isRtl) {
-    const double textFontSize = 27.0; // Uniform, consistent font size for real Mushaf feeling
-    const double basmallahFontSize = 20.0;
+  Widget _buildLineWidget(QuranLine line, bool isDark, int pageNumber) {
+    final bool isPage1Or2 = pageNumber == 1 || pageNumber == 2;
+    final double textFontSize = isPage1Or2 ? 36.0 : 54.0;
+    final double basmallahFontSize = isPage1Or2 ? 18.0 : 24.0;
 
     if (line.lineType == 'surah_name') {
       final sNum = line.surahNumber ?? 1;
-      final surahName = isRtl
-          ? quran.getSurahNameArabic(sNum)
-          : quran.getSurahNameEnglish(sNum);
+      final surahName = quran.getSurahNameArabic(sNum);
       final verseCount = quran.getVerseCount(sNum);
-      final place = isRtl
-          ? (quran.getPlaceOfRevelation(sNum) == 'Makkah' ? 'مكية' : 'مدنية')
-          : quran.getPlaceOfRevelation(sNum);
+      final place = quran.getPlaceOfRevelation(sNum) == 'Makkah'
+          ? 'مكية'
+          : 'مدنية';
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -526,35 +526,35 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+              textDirection: TextDirection.rtl,
               children: [
                 Text(
-                  isRtl ? 'سُورَةُ $surahName' : 'Surah $surahName',
+                  'سُورَةُ $surahName',
                   style: TextStyle(
-                    fontFamily: isRtl ? 'Amiri' : 'Poppins',
-                    fontSize: 13,
+                    fontFamily: 'Amiri',
+                    fontSize: isPage1Or2 ? 12 : 14,
                     fontWeight: FontWeight.bold,
                     color: isDark ? Colors.white : AppColors.primaryTeal,
                   ),
-                  textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+                  textDirection: TextDirection.rtl,
                 ),
                 Text(
-                  isRtl ? '$verseCount آيات' : '$verseCount Verses',
+                  '$verseCount آيات',
                   style: TextStyle(
-                    fontFamily: isRtl ? 'Amiri' : 'Poppins',
-                    fontSize: 11,
+                    fontFamily: 'Amiri',
+                    fontSize: isPage1Or2 ? 10 : 12,
                     color: isDark ? Colors.white70 : Colors.black87,
                   ),
-                  textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+                  textDirection: TextDirection.rtl,
                 ),
                 Text(
                   place,
                   style: TextStyle(
-                    fontFamily: isRtl ? 'Amiri' : 'Poppins',
-                    fontSize: 11,
+                    fontFamily: 'Amiri',
+                    fontSize: isPage1Or2 ? 10 : 12,
                     color: isDark ? Colors.white70 : Colors.black87,
                   ),
-                  textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+                  textDirection: TextDirection.rtl,
                 ),
               ],
             ),
@@ -563,15 +563,18 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
             const SizedBox(height: 2),
             Container(
               alignment: Alignment.center,
-              child: Text(
-                'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ',
-                style: TextStyle(
-                  fontFamily: 'IndoPakFont',
-                  fontSize: basmallahFontSize,
-                  height: 1.0,
-                  color: isDark ? Colors.white70 : Colors.black87,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ',
+                  style: TextStyle(
+                    fontFamily: 'IndoPakFont',
+                    fontSize: basmallahFontSize,
+                    height: 1.0,
+                    color: isDark ? Colors.white70 : Colors.black87,
+                  ),
+                  textDirection: TextDirection.rtl,
                 ),
-                textDirection: TextDirection.rtl,
               ),
             ),
           ],
@@ -583,64 +586,70 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
       return Container(
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Text(
-          fixLamAlif(line.text),
-          style: TextStyle(
-            fontFamily: 'IndoPakFont',
-            fontSize: basmallahFontSize,
-            height: 1.0,
-            color: isDark ? Colors.white70 : Colors.black87,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            fixLamAlif(line.text),
+            style: TextStyle(
+              fontFamily: 'IndoPakFont',
+              fontSize: basmallahFontSize,
+              height: 1.0,
+              color: isDark ? Colors.white70 : Colors.black87,
+            ),
+            textDirection: TextDirection.rtl,
           ),
-          textDirection: TextDirection.rtl,
         ),
       );
     }
 
     return Container(
       alignment: Alignment.center,
-      child: Text.rich(
-        TextSpan(
-          children: line.words.reversed.expand((word) {
-            final wordSurah =
-                int.tryParse((word['surah'] ?? 1).toString()) ?? 1;
-            final wordAyah =
-                int.tryParse((word['ayah'] ?? 1).toString()) ?? 1;
-            final wordVerseId = wordSurah * 1000 + wordAyah;
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text.rich(
+          TextSpan(
+            children: line.words.reversed.expand((word) {
+              final wordSurah =
+                  int.tryParse((word['surah'] ?? 1).toString()) ?? 1;
+              final wordAyah =
+                  int.tryParse((word['ayah'] ?? 1).toString()) ?? 1;
+              final wordVerseId = wordSurah * 1000 + wordAyah;
 
-            final isSelected =
-                _selectedSurah == wordSurah && _selectedAyah == wordAyah;
-            final isHighlighted =
-                widget.highlightVerseId != null &&
-                    widget.highlightVerseId == wordVerseId;
+              final isSelected =
+                  _selectedSurah == wordSurah && _selectedAyah == wordAyah;
+              final isHighlighted =
+                  widget.highlightVerseId != null &&
+                      widget.highlightVerseId == wordVerseId;
 
-            Color textColor;
-            if (isSelected ||
-                (isHighlighted && !widget.isBookmarkHighlight)) {
-              textColor = AppColors.accentGold;
-            } else if (isHighlighted && widget.isBookmarkHighlight) {
-              textColor = AppColors.primaryTeal;
-            } else {
-              textColor = isDark ? Colors.white : Colors.black87;
-            }
+              Color textColor;
+              if (isSelected ||
+                  (isHighlighted && !widget.isBookmarkHighlight)) {
+                textColor = AppColors.accentGold;
+              } else if (isHighlighted && widget.isBookmarkHighlight) {
+                textColor = AppColors.primaryTeal;
+              } else {
+                textColor = isDark ? Colors.white : Colors.black87;
+              }
 
-            final wordStyle = TextStyle(
-              fontFamily: 'IndoPakFont',
-              fontSize: textFontSize,
-              height: 1.02,
-              color: textColor,
-              backgroundColor: Colors.transparent,
-            );
+              final wordStyle = TextStyle(
+                fontFamily: 'IndoPakFont',
+                fontSize: textFontSize,
+                height: 1.02,
+                color: textColor,
+                backgroundColor: Colors.transparent,
+              );
 
-            return _buildWordSpans(
-              word['text']?.toString() ?? '',
-              wordStyle,
-              () => _onWordTapped(wordSurah, wordAyah, word),
-              () => _onWordLongPressed(wordSurah, wordAyah, word),
-            );
-          }).toList(),
+              return _buildWordSpans(
+                word['text']?.toString() ?? '',
+                wordStyle,
+                () => _onWordTapped(wordSurah, wordAyah, word),
+                () => _onWordLongPressed(wordSurah, wordAyah, word),
+              );
+            }).toList(),
+          ),
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
         ),
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.rtl,
       ),
     );
   }
