@@ -407,16 +407,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
                           .asMap()
                           .entries
                           .map((entry) {
-                        final idx = entry.key;
                         final line = entry.value;
-                        final prevLine = idx > 0 ? lines[idx - 1] : null;
-                        final isBasmallahAfterSurahName =
-                            line.lineType == 'basmallah' &&
-                                prevLine?.lineType == 'surah_name';
-
-                        if (isBasmallahAfterSurahName) {
-                          return const SizedBox.shrink();
-                        }
 
                         return Container(
                           padding: EdgeInsets.symmetric(
@@ -502,103 +493,22 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
   Widget _buildLineWidget(QuranLine line, bool isDark, int pageNumber) {
     final bool isPage1Or2 = pageNumber == 1 || pageNumber == 2;
     final double textFontSize = isPage1Or2 ? 22.0 : 28.0;
-    final double basmallahFontSize = isPage1Or2 ? 12.0 : 18.0;
 
-    if (line.lineType == 'surah_name') {
-      final sNum = line.surahNumber ?? 1;
-      final surahName = quran.getSurahNameArabic(sNum);
-      final verseCount = quran.getVerseCount(sNum);
-      final place = quran.getPlaceOfRevelation(sNum) == 'Makkah'
-          ? 'مكية'
-          : 'مدنية';
-
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 2, horizontal: 8),
-            padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF7F2EC),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: AppColors.primaryTeal.withValues(alpha: 0.3),
-                width: 1.0,
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              textDirection: TextDirection.rtl,
-              children: [
-                Text(
-                  'سُورَةُ $surahName',
-                  style: TextStyle(
-                    fontFamily: 'Amiri',
-                    fontSize: isPage1Or2 ? 12 : 14,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : AppColors.primaryTeal,
-                  ),
-                  textDirection: TextDirection.rtl,
-                ),
-                Text(
-                  '$verseCount آيات',
-                  style: TextStyle(
-                    fontFamily: 'Amiri',
-                    fontSize: isPage1Or2 ? 10 : 12,
-                    color: isDark ? Colors.white70 : Colors.black87,
-                  ),
-                  textDirection: TextDirection.rtl,
-                ),
-                Text(
-                  place,
-                  style: TextStyle(
-                    fontFamily: 'Amiri',
-                    fontSize: isPage1Or2 ? 10 : 12,
-                    color: isDark ? Colors.white70 : Colors.black87,
-                  ),
-                  textDirection: TextDirection.rtl,
-                ),
-              ],
-            ),
-          ),
-          if (sNum != 9) ...[
-            const SizedBox(height: 2),
-            Container(
-              alignment: Alignment.center,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ',
-                  style: TextStyle(
-                    fontFamily: 'IndoPakFont',
-                    fontSize: basmallahFontSize,
-                    height: 1.0,
-                    color: isDark ? Colors.white70 : Colors.black87,
-                  ),
-                  textDirection: TextDirection.rtl,
-                ),
-              ),
-            ),
-          ],
-        ],
-      );
-    }
-
-    if (line.lineType == 'basmallah') {
+    if (line.lineType == 'surah_name' || line.lineType == 'basmallah') {
       return Container(
         alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(vertical: 2),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
             fixLamAlif(line.text),
             style: TextStyle(
               fontFamily: 'IndoPakFont',
-              fontSize: basmallahFontSize,
+              fontSize: textFontSize,
               height: 1.0,
-              color: isDark ? Colors.white70 : Colors.black87,
+              color: isDark ? Colors.white70 : AppColors.primaryTeal,
             ),
             textDirection: TextDirection.rtl,
+            textAlign: TextAlign.center,
           ),
         ),
       );
