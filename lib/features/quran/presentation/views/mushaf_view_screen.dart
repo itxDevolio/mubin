@@ -505,7 +505,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
               fontFamily: 'IndoPakFont',
               fontSize: textFontSize,
               height: 1.0,
-              color: isDark ? Colors.white70 : AppColors.primaryTeal,
+              color: isDark ? AppColors.accentGold : AppColors.darkTeal,
             ),
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.center,
