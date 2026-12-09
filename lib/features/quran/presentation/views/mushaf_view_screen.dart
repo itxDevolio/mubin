@@ -608,7 +608,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
         fit: BoxFit.scaleDown,
         child: Text.rich(
           TextSpan(
-            children: line.words.reversed.expand((word) {
+            children: line.words.expand((word) {
               final wordSurah =
                   int.tryParse((word['surah'] ?? 1).toString()) ?? 1;
               final wordAyah =
