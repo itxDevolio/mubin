@@ -344,11 +344,6 @@ class QuranAudioPlayerController extends Notifier<AudioState>
     return AudioSource.uri(
       Uri.parse(url),
       tag: tag,
-      headers: const {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': '*/*',
-        'Connection': 'keep-alive',
-      },
     );
   }
 
@@ -377,12 +372,15 @@ class QuranAudioPlayerController extends Notifier<AudioState>
       return [
         "https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/$surahStr$verseStr.mp3",
         "https://www.everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/$surahStr$verseStr.mp3",
+        "https://verses.quran.com/Sudais/by_ayah/$surahStr$verseStr.mp3",
         "http://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/$surahStr$verseStr.mp3",
       ];
     } else {
       return [
         "https://everyayah.com/data/Alafasy_128kbps/$surahStr$verseStr.mp3",
         "https://www.everyayah.com/data/Alafasy_128kbps/$surahStr$verseStr.mp3",
+        "https://verses.quran.com/Alafasy/by_ayah/$surahStr$verseStr.mp3",
+        "https://download.quranicaudio.com/quran/mishary_rashid_alafasy/$surahStr$verseStr.mp3",
         "http://everyayah.com/data/Alafasy_128kbps/$surahStr$verseStr.mp3",
       ];
     }
@@ -401,6 +399,7 @@ class QuranAudioPlayerController extends Notifier<AudioState>
         "https://server8.mp3quran.net/afs/$numPadded.mp3",
         "https://download.quranicaudio.com/quran/mishary_rashid_alafasy/$numPadded.mp3",
         "https://quran.mp3quran.net/afs/$numPadded.mp3",
+        "https://verses.quran.com/Alafasy/complete/$numPadded.mp3",
       ],
     ];
 
