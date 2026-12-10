@@ -420,8 +420,8 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
 
                         return Container(
                           padding: EdgeInsets.only(
-                            top: (pageNumber == 1 || pageNumber == 2) ? 2.0 : 0.0,
-                            bottom: (pageNumber == 1 || pageNumber == 2) ? 2.0 : 3.0,
+                            top: (pageNumber == 1 || pageNumber == 2) ? 6.0 : 1.0,
+                            bottom: (pageNumber == 1 || pageNumber == 2) ? 6.0 : 4.5,
                             left: 4.0,
                             right: 4.0,
                           ),
@@ -513,7 +513,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
 
   Widget _buildLineWidget(QuranLine line, bool isDark, int pageNumber) {
     final bool isPage1Or2 = pageNumber == 1 || pageNumber == 2;
-    final double textFontSize = isPage1Or2 ? 22.0 : 28.0;
+    final double textFontSize = isPage1Or2 ? 26.0 : 28.0;
 
     if (line.lineType == 'surah_name') {
       int sNum = line.surahNumber ?? 0;
