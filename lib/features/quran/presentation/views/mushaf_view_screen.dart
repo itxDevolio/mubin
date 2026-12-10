@@ -67,6 +67,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
       _pageController = PageController(initialPage: _currentPage - 1);
       _loadPage(_currentPage);
       _prefetchAdjacentPages(_currentPage);
+      _preloadAllPagesInBackground();
       _initScreen();
     } else {
       _currentPage = 1;
@@ -95,6 +96,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
       });
       _loadPage(_currentPage);
       _prefetchAdjacentPages(_currentPage);
+      _preloadAllPagesInBackground();
       _initScreen();
     }
   }
@@ -313,6 +315,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
         child: PageView.builder(
           controller: _pageController,
           itemCount: _totalPages,
+          allowImplicitScrolling: true, // Keeps adjacent pages rendered in memory for zero lag
           reverse: true, // Always traditional Right-to-Left Mushaf reading direction regardless of language
           onPageChanged: (idx) {
             final newPage = idx + 1;
