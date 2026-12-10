@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -69,11 +70,11 @@ void main() async {
   tzdata.initializeTimeZones();
   await Hive.initFlutter();
 
-  // Open boxes before anything else
+  // Open core box synchronously, open secondary boxes in background
   await Hive.openBox(DbConstants.appBox);
-  await Hive.openBox(DbConstants.hadithBox);
-  await Hive.openBox('adhkar_box');
-  await Hive.openBox('tasbeeh_box');
+  unawaited(Hive.openBox(DbConstants.hadithBox));
+  unawaited(Hive.openBox('adhkar_box'));
+  unawaited(Hive.openBox('tasbeeh_box'));
 
   // Start App immediately to avoid white screen
   runApp(const ProviderScope(child: MubinApp()));
@@ -86,15 +87,13 @@ Future<void> _initServices() async {
       tz.setLocalLocation(tz.getLocation('Asia/Karachi'));
     } catch (_) {}
 
-    // Initialize AdMob
-    await MobileAds.instance.initialize();
-
-    // Initialize Notifications
+    // Initialize Notifications plugin (fast)
     final notificationService = NotificationService();
     await notificationService.init();
 
-    // Schedule notifications (will request permissions if needed)
-    await notificationService.scheduleAllNotifications();
+    // Initialize AdMob and schedule notifications in background to prevent startup lag
+    unawaited(MobileAds.instance.initialize());
+    unawaited(notificationService.scheduleAllNotifications());
   } catch (e) {
     debugPrint("Initialization Error: $e");
   }
@@ -117,16 +116,16 @@ class _MubinAppState extends ConsumerState<MubinApp> {
   }
 
   Future<void> _initApp() async {
-    // Perform all critical initializations here
+    // Perform critical initializations efficiently
     final startTime = DateTime.now();
     
     await _initServices();
 
-    // Ensure splash screen shows for at least 4.5 seconds for a smooth animation experience
+    // Ensure smooth splash presentation without excessive delay
     final endTime = DateTime.now();
     final elapsed = endTime.difference(startTime);
-    if (elapsed < const Duration(milliseconds: 4500)) {
-      await Future.delayed(Duration(milliseconds: 4500 - elapsed.inMilliseconds));
+    if (elapsed < const Duration(milliseconds: 1000)) {
+      await Future.delayed(Duration(milliseconds: 1000 - elapsed.inMilliseconds));
     }
 
     if (mounted) {
