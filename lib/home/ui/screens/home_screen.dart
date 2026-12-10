@@ -1,6 +1,7 @@
 import 'package:mubin/core/app_colors.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
 import 'package:mubin/core/services/notification_service.dart';
+import 'package:mubin/core/services/ad_helper.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:mubin/features/adhkar/presentation/screens/adhkar_home_screen.dart';
 import 'package:mubin/features/hadith/presentation/screens/books_screen.dart';
@@ -42,6 +43,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _openFeature(WidgetBuilder builder) {
+    AdHelper.maybeShowFeatureInterstitial(
+      context,
+      onContinue: () {
+        if (!mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: builder),
+        );
+      },
+    );
   }
 
   @override
@@ -147,13 +160,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   isPashto: isPashto,
                                   onTap: () {
                                     hapticFeedBack();
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            const QuranHomeScreen(),
-                                      ),
-                                    );
+                                    _openFeature((context) => const QuranHomeScreen());
                                   },
                                 ),
                                 const SizedBox(width: 8),
@@ -165,12 +172,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   isRtl: isRtl,
                                   isPashto: isPashto,
                                   onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => BooksScreen(),
-                                      ),
-                                    );
+                                    _openFeature((context) => BooksScreen());
                                   },
                                 ),
                                 const SizedBox(width: 8),
@@ -182,13 +184,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   isRtl: isRtl,
                                   isPashto: isPashto,
                                   onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            AdhkarHomeScreen(),
-                                      ),
-                                    );
+                                    _openFeature((context) => AdhkarHomeScreen());
                                   },
                                 ),
                               ],
@@ -209,13 +205,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   isPashto: isPashto,
                                   onTap: () {
                                     hapticFeedBack();
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            const ShifaListScreen(),
-                                      ),
-                                    );
+                                    _openFeature((context) => const ShifaListScreen());
                                   },
                                 ),
                                 const SizedBox(width: 8),
@@ -227,12 +217,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   isRtl: isRtl,
                                   isPashto: isPashto,
                                   onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => QiblaPage(),
-                                      ),
-                                    );
+                                    _openFeature((context) => const QiblaPage());
                                   },
                                 ),
                                 const SizedBox(width: 8),
@@ -245,13 +230,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   isPashto: isPashto,
                                   onTap: () {
                                     hapticFeedBack();
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            const DuaListScreen(),
-                                      ),
-                                    );
+                                    _openFeature((context) => const DuaListScreen());
                                   },
                                 ),
                               ],
@@ -284,13 +263,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       isRtl: isRtl,
                                   isPashto: isPashto,
                                       onTap: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (context) =>
-                                                const JanazaGuideScreen(),
-                                          ),
-                                        );
+                                        _openFeature((context) => const JanazaGuideScreen());
                                       },
                                     ),
                                     InfoGuideCard(
@@ -309,13 +282,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       isRtl: isRtl,
                                   isPashto: isPashto,
                                       onTap: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (context) =>
-                                                const IstikharaGuideScreen(),
-                                          ),
-                                        );
+                                        _openFeature((context) => const IstikharaGuideScreen());
                                       },
                                     ),
 

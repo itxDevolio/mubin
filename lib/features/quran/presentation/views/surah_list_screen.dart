@@ -1,5 +1,6 @@
 import 'package:mubin/core/app_colors.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/ad_banner_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quran/quran.dart' as quran;
 import '../../../../core/services/settings_controller.dart';
@@ -32,6 +33,7 @@ class _SurahListScreenState extends ConsumerState<SurahListScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
+      bottomNavigationBar: const SafeArea(child: AdBannerWidget()),
       backgroundColor: isDark
           ? AppColors.backgroundDark
           : AppColors.backgroundLight,

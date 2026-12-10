@@ -114,16 +114,39 @@ class MubinApp extends ConsumerStatefulWidget {
   ConsumerState<MubinApp> createState() => _MubinAppState();
 }
 
-class _MubinAppState extends ConsumerState<MubinApp> {
+class _MubinAppState extends ConsumerState<MubinApp>
+    with WidgetsBindingObserver {
   bool _isInitialized = false;
+  bool _wasBackgrounded = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_initializeAds());
     _initApp();
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _wasBackgrounded = true;
+    } else if (state == AppLifecycleState.resumed && _wasBackgrounded) {
+      _wasBackgrounded = false;
+      unawaited(AdHelper.maybeShowAppOpenAd(context));
+    }
+  }
+
   Future<void> _initApp() async {
+    // Count launches independently; ads never block the native splash.
+    await AdHelper.recordAppLaunch();
+
     // Perform critical initializations efficiently
     final startTime = DateTime.now();
     
@@ -137,11 +160,12 @@ class _MubinAppState extends ConsumerState<MubinApp> {
     }
 
     if (mounted) {
+      // If a capped app-open ad is already ready, show it over the Flutter
+      // splash screen before revealing the home screen.
+      await AdHelper.maybeShowAppOpenAd(context);
+      if (!mounted) return;
       setState(() {
         _isInitialized = true;
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(_initializeAds());
       });
     }
   }

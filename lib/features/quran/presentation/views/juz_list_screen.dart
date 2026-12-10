@@ -3,6 +3,7 @@ import 'package:mubin/core/utils/quran_utils.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import '../../../../services/quran_db_service.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/ad_banner_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'mushaf_view_screen.dart';
 
@@ -34,6 +35,7 @@ class _JuzListScreenState extends ConsumerState<JuzListScreen> {
     }).toList();
 
     return Scaffold(
+      bottomNavigationBar: const SafeArea(child: AdBannerWidget()),
       backgroundColor: isDark
           ? AppColors.backgroundDark
           : AppColors.backgroundLight,

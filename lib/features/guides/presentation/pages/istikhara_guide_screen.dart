@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/services/settings_controller.dart';
-import '../../../../core/services/ad_helper.dart';
 import '../widgets/guide_step_widget.dart';
 import '../../data/models/istikhara_data.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
@@ -14,14 +13,6 @@ class IstikharaGuideScreen extends ConsumerStatefulWidget {
 }
 
 class _IstikharaGuideScreenState extends ConsumerState<IstikharaGuideScreen> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      AdHelper.maybeShowGuideAd(context, onContinue: () {});
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

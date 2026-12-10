@@ -2,6 +2,7 @@ import 'package:mubin/core/app_colors.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/ad_banner_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'tasbeeh_screen.dart';
 
@@ -136,6 +137,7 @@ class TasbeehListScreen extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
+      bottomNavigationBar: const SafeArea(child: AdBannerWidget()),
       backgroundColor: isDark
           ? AppColors.backgroundDark
           : AppColors.backgroundLight,

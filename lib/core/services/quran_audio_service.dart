@@ -7,7 +7,11 @@ class QuranAudioService {
 
   static final QuranAudioService instance = QuranAudioService._();
 
-  late final AudioPlayer player = AudioPlayer();
+  AudioPlayer? _player;
+
+  AudioPlayer get player => _player ??= AudioPlayer();
+
+  bool get isPlaying => _player?.playing ?? false;
   Future<void>? _initialization;
 
   Future<void> initialize() async {

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_islamic_icons/flutter_islamic_icons.dart';
 import '../../../../core/app_colors.dart';
 import '../../../../core/services/settings_controller.dart';
-import '../../../../core/services/ad_helper.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
 import 'janaza_detail_screen.dart';
 
@@ -15,14 +14,6 @@ class JanazaGuideScreen extends ConsumerStatefulWidget {
 }
 
 class _JanazaGuideScreenState extends ConsumerState<JanazaGuideScreen> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      AdHelper.maybeShowGuideAd(context, onContinue: () {});
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
