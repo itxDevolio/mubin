@@ -426,14 +426,16 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
                             right: 4.0,
                           ),
                           decoration: BoxDecoration(
-                            border: Border(
-                              bottom: BorderSide(
-                                color: isDark
-                                    ? Colors.white.withValues(alpha: 0.18)
-                                    : Colors.black.withValues(alpha: 0.15),
-                                width: 0.8,
-                              ),
-                            ),
+                            border: (pageNumber == 1 || pageNumber == 2)
+                                ? null
+                                : Border(
+                                    bottom: BorderSide(
+                                      color: isDark
+                                          ? Colors.white.withValues(alpha: 0.18)
+                                          : Colors.black.withValues(alpha: 0.15),
+                                      width: 0.8,
+                                    ),
+                                  ),
                           ),
                           child: _buildLineWidget(line, isDark, pageNumber),
                         );
@@ -530,88 +532,152 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
       final rawRevelation = quran.getPlaceOfRevelation(sNum);
       final revelationPlace = rawRevelation == 'Makkah' ? 'مَكِّيَّةٌ' : 'مَدَنِيَّةٌ';
 
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
+      final bool showBismillah = sNum != 9;
+
+      final Color primaryColor =
+      isDark ? const Color(0xFFE6C98A) : const Color(0xFF155B3B);
+
+      final Color secondaryColor =
+      isDark ? const Color(0xFFB9AA8C) : const Color(0xFF777064);
+
+      final Color borderColor =
+      isDark ? const Color(0xFF5D5139) : const Color(0xFFD8C49A);
+
+      final Color surfaceColor =
+      isDark ? const Color(0xFF172D25) : const Color(0xFFF8F3E7);
+
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isDark
-                    ? [const Color(0xFF2A2A2A), const Color(0xFF1E1E1E)]
-                    : [const Color(0xFFFAF6F0), const Color(0xFFF0E6D8)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: BorderRadius.circular(10),
+              color: surfaceColor,
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: AppColors.accentGold.withValues(alpha: 0.6),
-                width: 1.2,
+                color: borderColor.withValues(alpha: 0.65),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              textDirection: TextDirection.rtl,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'سُورَةُ $surahName',
-                  style: TextStyle(
-                    fontFamily: 'SurahHeaderFont',
-                    fontSize: textFontSize * 0.95,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.accentGold : AppColors.darkTeal,
-                  ),
-                  textDirection: TextDirection.rtl,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'سُورَةُ $surahName',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: TextDirection.rtl,
+                            style: TextStyle(
+                              fontFamily: 'Amiri',
+                              fontSize: 18,
+                              height: 1.15,
+                              fontWeight: FontWeight.bold,
+                              color: primaryColor,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '$verseCount آيات',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: TextDirection.rtl,
+                            style: TextStyle(
+                              fontFamily: 'Amiri',
+                              fontSize: 11,
+                              height: 1.1,
+                              color: secondaryColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: primaryColor.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: borderColor.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Text(
+                        revelationPlace,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.rtl,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: secondaryColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  '$verseCount آيَات',
-                  style: TextStyle(
-                    fontFamily: 'SurahHeaderFont',
-                    fontSize: textFontSize * 0.8,
-                    color: isDark ? Colors.white70 : Colors.black87,
+                if (showBismillah) ...[
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 1,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.transparent,
+                                borderColor.withValues(alpha: 0.75),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Text(
+                          'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ',
+                          textDirection: TextDirection.rtl,
+                          style: TextStyle(
+                            fontFamily: 'Amiri',
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: primaryColor,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Container(
+                          height: 1,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                borderColor.withValues(alpha: 0.75),
+                                Colors.transparent,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  textDirection: TextDirection.rtl,
-                ),
-                Text(
-                  revelationPlace,
-                  style: TextStyle(
-                    fontFamily: 'IndoPakFont',
-                    fontSize: textFontSize * 0.8,
-                    color: isDark ? Colors.white70 : Colors.black87,
-                  ),
-                  textDirection: TextDirection.rtl,
-                ),
+                ],
               ],
             ),
           ),
-          if (sNum != 9) ...[
-            const SizedBox(height: 4),
-            Container(
-              alignment: Alignment.center,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ',
-                  style: TextStyle(
-                    fontFamily: 'IndoPakFont',
-                    fontSize: textFontSize,
-                    height: 1.0,
-                    color: isDark ? AppColors.accentGold : AppColors.darkTeal,
-                  ),
-                  textDirection: TextDirection.rtl,
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
       );
     }
 

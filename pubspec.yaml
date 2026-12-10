@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_svg: ^2.0.17
   cupertino_icons: ^1.0.8
   flutter_islamic_icons: ^1.0.2
   font_awesome_flutter: ^11.0.0
@@ -82,6 +83,3 @@ flutter:
     - family: IndoPakFont
       fonts:
         - asset: assets/fonts/arbi.ttf
-    - family: SurahHeaderFont
-      fonts:
-        - asset: assets/quran/QCF_SurahHeader_COLOR-Regular.ttf
