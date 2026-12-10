@@ -6,6 +6,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../app_colors.dart';
 
 class AdHelper {
+  // Google Official Test Ad Unit IDs
+  static const String _testBannerAndroid = 'ca-app-pub-3940256099942544/6300978111';
+  static const String _testBannerIos = 'ca-app-pub-3940256099942544/2934735716';
+
+  static const String _testInterstitialAndroid = 'ca-app-pub-3940256099942544/1033173712';
+  static const String _testInterstitialIos = 'ca-app-pub-3940256099942544/4411468910';
+
+  static const String _testRewardedAndroid = 'ca-app-pub-3940256099942544/5224354917';
+  static const String _testRewardedIos = 'ca-app-pub-3940256099942544/5125281592';
+
+  // Real Ad Unit IDs
   static const String _admobInterstitialAndroid =
       'ca-app-pub-5751989678728366/1280518889';
   static const String _admobInterstitialIos =
@@ -21,20 +32,38 @@ class AdHelper {
   static const String _admobRewardedIos =
       'ca-app-pub-5751989678728366/3969215228';
 
-  static String get interstitialAdUnitId =>
-      defaultTargetPlatform == TargetPlatform.iOS
-      ? _admobInterstitialIos
-      : _admobInterstitialAndroid;
+  static String get interstitialAdUnitId {
+    if (kDebugMode) {
+      return defaultTargetPlatform == TargetPlatform.iOS
+          ? _testInterstitialIos
+          : _testInterstitialAndroid;
+    }
+    return defaultTargetPlatform == TargetPlatform.iOS
+        ? _admobInterstitialIos
+        : _admobInterstitialAndroid;
+  }
 
-  static String get bannerAdUnitId =>
-      defaultTargetPlatform == TargetPlatform.iOS
-      ? _admobBannerIos
-      : _admobBannerAndroid;
+  static String get bannerAdUnitId {
+    if (kDebugMode) {
+      return defaultTargetPlatform == TargetPlatform.iOS
+          ? _testBannerIos
+          : _testBannerAndroid;
+    }
+    return defaultTargetPlatform == TargetPlatform.iOS
+        ? _admobBannerIos
+        : _admobBannerAndroid;
+  }
 
-  static String get rewardedAdUnitId =>
-      defaultTargetPlatform == TargetPlatform.iOS
-      ? _admobRewardedIos
-      : _admobRewardedAndroid;
+  static String get rewardedAdUnitId {
+    if (kDebugMode) {
+      return defaultTargetPlatform == TargetPlatform.iOS
+          ? _testRewardedIos
+          : _testRewardedAndroid;
+    }
+    return defaultTargetPlatform == TargetPlatform.iOS
+        ? _admobRewardedIos
+        : _admobRewardedAndroid;
+  }
 
   // Show Interstitial ad with a 7-second loading dialog (auto-continue if not loaded)
   static void showInterstitialWithLoading(

@@ -419,11 +419,21 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
                         }
 
                         return Container(
-                          padding: EdgeInsets.symmetric(
-                            vertical: (pageNumber == 1 || pageNumber == 2)
-                                ? 2.0
-                                : 0.5,
-                            horizontal: 4.0,
+                          padding: EdgeInsets.only(
+                            top: (pageNumber == 1 || pageNumber == 2) ? 2.0 : 0.0,
+                            bottom: (pageNumber == 1 || pageNumber == 2) ? 2.0 : 3.0,
+                            left: 4.0,
+                            right: 4.0,
+                          ),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.18)
+                                    : Colors.black.withValues(alpha: 0.15),
+                                width: 0.8,
+                              ),
+                            ),
                           ),
                           child: _buildLineWidget(line, isDark, pageNumber),
                         );
@@ -504,38 +514,48 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
     final double textFontSize = isPage1Or2 ? 22.0 : 28.0;
 
     if (line.lineType == 'surah_name') {
-      final sNum = line.surahNumber ?? 1;
+      int sNum = line.surahNumber ?? 0;
+      if (sNum <= 0) {
+        try {
+          final pageData = quran.getPageData(pageNumber);
+          if (pageData.isNotEmpty) {
+            sNum = pageData.first['surah'] as int;
+          }
+        } catch (_) {}
+      }
+      if (sNum <= 0) sNum = 1;
+
       final surahName = quran.getSurahNameArabic(sNum);
       final verseCount = quran.getVerseCount(sNum);
       final rawRevelation = quran.getPlaceOfRevelation(sNum);
-
-      final settings = ref.read(settingsControllerProvider);
-      final isUrdu = settings.language == 'ur';
-      final isPashto = settings.language == 'ps';
-
-      final revelationPlace = isUrdu
-          ? (rawRevelation == 'Makkah' ? 'مَكِّيَّة' : 'مَدَنِيَّة')
-          : (isPashto
-              ? (rawRevelation == 'Makkah' ? 'مَكِّيَّة' : 'مَدَنِيَّة')
-              : (rawRevelation == 'Makkah' ? 'مَكِّيَّةٌ' : 'مَدَنِيَّةٌ'));
-
-      final versesText = isUrdu || isPashto
-          ? '$verseCount آيات'
-          : '$verseCount آيَات';
+      final revelationPlace = rawRevelation == 'Makkah' ? 'مَكِّيَّةٌ' : 'مَدَنِيَّةٌ';
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            margin: const EdgeInsets.symmetric(vertical: 2, horizontal: 8),
-            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
+            margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF7F2EC),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: AppColors.accentGold.withValues(alpha: 0.4),
-                width: 1.0,
+              gradient: LinearGradient(
+                colors: isDark
+                    ? [const Color(0xFF2A2A2A), const Color(0xFF1E1E1E)]
+                    : [const Color(0xFFFAF6F0), const Color(0xFFF0E6D8)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: AppColors.accentGold.withValues(alpha: 0.6),
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -544,17 +564,17 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
                 Text(
                   'سُورَةُ $surahName',
                   style: TextStyle(
-                    fontFamily: 'IndoPakFont',
-                    fontSize: textFontSize * 0.9,
+                    fontFamily: 'SurahHeaderFont',
+                    fontSize: textFontSize * 0.95,
                     fontWeight: FontWeight.bold,
                     color: isDark ? AppColors.accentGold : AppColors.darkTeal,
                   ),
                   textDirection: TextDirection.rtl,
                 ),
                 Text(
-                  versesText,
+                  '$verseCount آيَات',
                   style: TextStyle(
-                    fontFamily: 'IndoPakFont',
+                    fontFamily: 'SurahHeaderFont',
                     fontSize: textFontSize * 0.8,
                     color: isDark ? Colors.white70 : Colors.black87,
                   ),
@@ -573,7 +593,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
             ),
           ),
           if (sNum != 9) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Container(
               alignment: Alignment.center,
               child: FittedBox(

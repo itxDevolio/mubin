@@ -84,4 +84,4 @@ flutter:
         - asset: assets/fonts/arbi.ttf
     - family: SurahHeaderFont
       fonts:
-        - asset: assets/fonts/surah_header.ttf
+        - asset: assets/quran/QCF_SurahHeader_COLOR-Regular.ttf
