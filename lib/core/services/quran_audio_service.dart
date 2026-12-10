@@ -15,7 +15,7 @@ class QuranAudioService {
       androidNotificationChannelId: 'com.devolio.app.mubin.channel.audio',
       androidNotificationChannelName: 'Quran Audio',
       androidNotificationOngoing: true,
-      androidNotificationIcon: 'mipmap/ic_launcher',
+      androidNotificationIcon: 'mipmap/launcher_icon',
     );
     try {
       await initialization;
