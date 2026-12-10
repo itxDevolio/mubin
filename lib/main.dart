@@ -42,10 +42,10 @@ void main() async {
       androidNotificationChannelId: 'com.devolio.app.mubin.channel.audio',
       androidNotificationChannelName: 'Quran Audio',
       androidNotificationOngoing: true,
-      androidNotificationIcon: 'mipmap/launcher_icon',
+      androidNotificationIcon: 'mipmap/ic_launcher',
     );
-  } catch (e) {
-    debugPrint("JustAudioBackground init error: $e");
+  } catch (e, stack) {
+    debugPrint("JustAudioBackground init error: $e\n$stack");
   }
 
   // Initialize Workmanager

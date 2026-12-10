@@ -21,7 +21,6 @@ class VerseBottomSheet extends ConsumerStatefulWidget {
 class _VerseBottomSheetState extends ConsumerState<VerseBottomSheet> {
   @override
   void dispose() {
-    ref.read(quranAudioPlayerControllerProvider.notifier).stopAudio();
     super.dispose();
   }
 

@@ -258,7 +258,6 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
     );
 
     if (mounted) {
-      ref.read(quranAudioPlayerControllerProvider.notifier).stopAudio();
       setState(() {
         _selectedSurah = null;
         _selectedAyah = null;
@@ -575,31 +574,16 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
               crossAxisAlignment: CrossAxisAlignment.center,
               textDirection: TextDirection.rtl,
               children: [
-                // Right: Surah Name + Verse Count (Arabic with i'rab)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'سُورَةُ $surahName',
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        fontFamily: 'Amiri',
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: primaryColor,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '• $arabicVerseCount',
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        fontFamily: 'Amiri',
-                        fontSize: 12,
-                        color: secondaryColor,
-                      ),
-                    ),
-                  ],
+                // Right: Surah Name
+                Text(
+                  'سُورَةُ $surahName',
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    fontFamily: 'Amiri',
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: primaryColor,
+                  ),
                 ),
 
                 // Center: Bismillah

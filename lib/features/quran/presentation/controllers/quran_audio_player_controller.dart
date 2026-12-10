@@ -128,7 +128,11 @@ class AudioState {
 
 class QuranAudioPlayerController extends Notifier<AudioState>
     with WidgetsBindingObserver {
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  AudioPlayer? _cachedAudioPlayer;
+  AudioPlayer get _audioPlayer {
+    _cachedAudioPlayer ??= AudioPlayer();
+    return _cachedAudioPlayer!;
+  }
   final Dio _dio = Dio();
   Timer? _sleepTimer;
   Timer? _countdownTimer;
@@ -163,7 +167,7 @@ class QuranAudioPlayerController extends Notifier<AudioState>
 
     ref.onDispose(() {
       WidgetsBinding.instance.removeObserver(this);
-      _audioPlayer.dispose();
+      _cachedAudioPlayer?.dispose();
       _sleepTimer?.cancel();
       _countdownTimer?.cancel();
     });
@@ -372,14 +376,14 @@ class QuranAudioPlayerController extends Notifier<AudioState>
     if (reciter.name.contains('Sudais')) {
       return [
         "https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/$surahStr$verseStr.mp3",
-        "http://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/$surahStr$verseStr.mp3",
         "https://www.everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/$surahStr$verseStr.mp3",
+        "http://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/$surahStr$verseStr.mp3",
       ];
     } else {
       return [
         "https://everyayah.com/data/Alafasy_128kbps/$surahStr$verseStr.mp3",
-        "http://everyayah.com/data/Alafasy_128kbps/$surahStr$verseStr.mp3",
         "https://www.everyayah.com/data/Alafasy_128kbps/$surahStr$verseStr.mp3",
+        "http://everyayah.com/data/Alafasy_128kbps/$surahStr$verseStr.mp3",
       ];
     }
   }
@@ -415,7 +419,10 @@ class QuranAudioPlayerController extends Notifier<AudioState>
   Future<void> playVerseAudio(String url, int verseId) async {
     final int surahNumber = verseId ~/ 1000;
     final int verseNumber = verseId % 1000;
-    final candidateUrls = _getVerseUrls(surahNumber, verseNumber, state.currentReciter);
+    final candidateUrls = [
+      if (url.isNotEmpty) url,
+      ..._getVerseUrls(surahNumber, verseNumber, state.currentReciter),
+    ];
 
     _lastRequestedVerse = verseId;
     _lastRequestedSurah = null;
@@ -454,9 +461,9 @@ class QuranAudioPlayerController extends Notifier<AudioState>
         final source = await _getAudioSource(candidateUrl, null, verseId: verseId);
         if (_lastRequestedVerse != verseId) return;
 
-        await _audioPlayer.setAudioSource(source);
-        await _audioPlayer.play();
-        debugPrint('Verse audio playback started successfully with URL: $candidateUrl');
+        await _audioPlayer.setAudioSource(source).timeout(const Duration(seconds: 10));
+        await _audioPlayer.play().timeout(const Duration(seconds: 8));
+        debugPrint('Verdict audio playback started successfully with URL: $candidateUrl');
         return;
       } catch (e) {
         debugPrint('Failed streaming verse URL $candidateUrl: $e');
