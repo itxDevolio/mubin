@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:mubin/core/services/settings_controller.dart';
+import 'package:mubin/core/services/quran_audio_service.dart';
 import 'package:mubin/features/quran/domain/entities/reciter.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
@@ -128,11 +129,16 @@ class AudioState {
 
 class QuranAudioPlayerController extends Notifier<AudioState>
     with WidgetsBindingObserver {
-  AudioPlayer? _cachedAudioPlayer;
-  AudioPlayer get _audioPlayer {
-    _cachedAudioPlayer ??= AudioPlayer();
-    return _cachedAudioPlayer!;
-  }
+  AudioPlayer get _audioPlayer => QuranAudioService.instance.player;
+  Future<void>? _readyFuture;
+  bool _listenersInitialized = false;
+  bool _lifecycleObserverAdded = false;
+
+  StreamSubscription? _playerStateSubscription;
+  StreamSubscription? _positionSubscription;
+  StreamSubscription? _durationSubscription;
+  StreamSubscription? _playbackEventSubscription;
+
   final Dio _dio = Dio();
   Timer? _sleepTimer;
   Timer? _countdownTimer;
@@ -148,10 +154,8 @@ class QuranAudioPlayerController extends Notifier<AudioState>
     final initialKeepBg = settings.keepPlayingInBackground;
 
     Future.microtask(() {
-      _initListeners();
+      _ensureReady();
       _checkDownloadedSurahs();
-      _setupAudioPlayer();
-      WidgetsBinding.instance.addObserver(this);
     });
 
     ref.listen<SettingsState>(settingsControllerProvider, (previous, next) {
@@ -167,7 +171,10 @@ class QuranAudioPlayerController extends Notifier<AudioState>
 
     ref.onDispose(() {
       WidgetsBinding.instance.removeObserver(this);
-      _cachedAudioPlayer?.dispose();
+      _playerStateSubscription?.cancel();
+      _positionSubscription?.cancel();
+      _durationSubscription?.cancel();
+      _playbackEventSubscription?.cancel();
       _sleepTimer?.cancel();
       _countdownTimer?.cancel();
     });
@@ -178,8 +185,21 @@ class QuranAudioPlayerController extends Notifier<AudioState>
     );
   }
 
-  void _setupAudioPlayer() {
+  Future<void> _ensureReady() {
+    return _readyFuture ??= _initializePlayer();
+  }
+
+  Future<void> _initializePlayer() async {
+    await QuranAudioService.instance.initialize();
     _audioPlayer.setAutomaticallyWaitsToMinimizeStalling(true);
+    if (!_listenersInitialized) {
+      _initListeners();
+      _listenersInitialized = true;
+    }
+    if (!_lifecycleObserverAdded) {
+      WidgetsBinding.instance.addObserver(this);
+      _lifecycleObserverAdded = true;
+    }
   }
 
   @override
@@ -231,7 +251,12 @@ class QuranAudioPlayerController extends Notifier<AudioState>
   }
 
   void _initListeners() {
-    _audioPlayer.playerStateStream.listen((playerState) {
+    _playerStateSubscription?.cancel();
+    _positionSubscription?.cancel();
+    _durationSubscription?.cancel();
+    _playbackEventSubscription?.cancel();
+
+    _playerStateSubscription = _audioPlayer.playerStateStream.listen((playerState) {
       final processingState = playerState.processingState;
 
       String? errorMessage = state.errorMessage;
@@ -268,17 +293,17 @@ class QuranAudioPlayerController extends Notifier<AudioState>
       }
     });
 
-    _audioPlayer.positionStream.listen((pos) {
+    _positionSubscription = _audioPlayer.positionStream.listen((pos) {
       state = state.copyWith(position: pos);
     });
 
-    _audioPlayer.durationStream.listen((dur) {
+    _durationSubscription = _audioPlayer.durationStream.listen((dur) {
       if (dur != null) {
         state = state.copyWith(duration: dur);
       }
     });
 
-    _audioPlayer.playbackEventStream.listen(
+    _playbackEventSubscription = _audioPlayer.playbackEventStream.listen(
       (event) {},
       onError: (Object e, StackTrace stackTrace) {
         debugPrint('Audio playback error: $e');
@@ -416,12 +441,13 @@ class QuranAudioPlayerController extends Notifier<AudioState>
   }
 
   Future<void> playVerseAudio(String url, int verseId) async {
+    await _ensureReady();
     final int surahNumber = verseId ~/ 1000;
     final int verseNumber = verseId % 1000;
-    final candidateUrls = [
+    final candidateUrls = <String>{
       if (url.isNotEmpty) url,
       ..._getVerseUrls(surahNumber, verseNumber, state.currentReciter),
-    ];
+    }.toList();
 
     _lastRequestedVerse = verseId;
     _lastRequestedSurah = null;
@@ -460,17 +486,28 @@ class QuranAudioPlayerController extends Notifier<AudioState>
         final source = await _getAudioSource(candidateUrl, null, verseId: verseId);
         if (_lastRequestedVerse != verseId) return;
 
-        await _audioPlayer.setAudioSource(source).timeout(const Duration(seconds: 10));
-        await _audioPlayer.play().timeout(const Duration(seconds: 8));
-        debugPrint('Verdict audio playback started successfully with URL: $candidateUrl');
+        await _audioPlayer
+            .setAudioSource(source)
+            .timeout(const Duration(seconds: 30));
+        if (_lastRequestedVerse != verseId) return;
+        // play() completes when playback ends, so don't await the whole stream.
+        unawaited(_audioPlayer.play());
+        debugPrint('Verse audio playback started with URL: $candidateUrl');
         return;
       } catch (e) {
         debugPrint('Failed streaming verse URL $candidateUrl: $e');
         lastError = e;
+        if (_lastRequestedVerse != verseId) return;
+        try {
+          await _audioPlayer.stop();
+        } catch (stopError) {
+          debugPrint('Could not reset player before URL fallback: $stopError');
+        }
       }
     }
 
     if (_lastRequestedVerse == verseId) {
+      debugPrint('All verse audio URLs failed. Last error: $lastError');
       state = state.copyWith(
         isLoading: false,
         isPlaying: false,
@@ -480,6 +517,7 @@ class QuranAudioPlayerController extends Notifier<AudioState>
   }
 
   Future<void> playSurah(int surahNumber) async {
+    await _ensureReady();
     debugPrint('Attempting to play surah $surahNumber');
     _lastRequestedSurah = surahNumber;
     _lastRequestedVerse = null;
@@ -799,10 +837,12 @@ class QuranAudioPlayerController extends Notifier<AudioState>
   }
 
   Future<void> seek(Duration position) async {
+    await _ensureReady();
     await _audioPlayer.seek(position);
   }
 
   Future<void> toggleLoop() async {
+    await _ensureReady();
     LoopMode nextMode;
     switch (state.loopMode) {
       case LoopMode.off:
@@ -840,10 +880,12 @@ class QuranAudioPlayerController extends Notifier<AudioState>
   }
 
   Future<void> pauseAudio() async {
+    await _ensureReady();
     await _audioPlayer.pause();
   }
 
   Future<void> resumeAudio() async {
+    await _ensureReady();
     if (state.errorMessage != null || state.currentAudioUrl == null) {
       await retryCurrentAudio();
     } else {
@@ -884,6 +926,7 @@ class QuranAudioPlayerController extends Notifier<AudioState>
   }
 
   Future<void> stopAudio() async {
+    await _ensureReady();
     await _audioPlayer.stop();
     _sleepTimer?.cancel();
     _countdownTimer?.cancel();

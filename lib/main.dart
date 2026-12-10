@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:hive_flutter/adapters.dart';
-import 'package:just_audio_background/just_audio_background.dart';
+import 'core/services/quran_audio_service.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -36,36 +36,6 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Just Audio Background FIRST before runApp
-  try {
-    await JustAudioBackground.init(
-      androidNotificationChannelId: 'com.devolio.app.mubin.channel.audio',
-      androidNotificationChannelName: 'Quran Audio',
-      androidNotificationOngoing: true,
-      androidNotificationIcon: 'mipmap/ic_launcher',
-    );
-  } catch (e, stack) {
-    debugPrint("JustAudioBackground init error: $e\n$stack");
-  }
-
-  // Initialize Workmanager
-  await Workmanager().initialize(callbackDispatcher);
-
-  // Register periodic task to reschedule notifications every 24 hours
-  await Workmanager().registerPeriodicTask(
-    "mubin_notification_reschedule",
-    "reschedule_notifications",
-    frequency: const Duration(hours: 24),
-    existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
-    constraints: Constraints(
-      networkType: NetworkType.notRequired,
-      requiresBatteryNotLow: false,
-      requiresCharging: false,
-      requiresDeviceIdle: false,
-      requiresStorageNotLow: false,
-    ),
-  );
-
   // Initialize Timezone & Hive basic setup
   tzdata.initializeTimeZones();
   await Hive.initFlutter();
@@ -76,8 +46,37 @@ void main() async {
   unawaited(Hive.openBox('adhkar_box'));
   unawaited(Hive.openBox('tasbeeh_box'));
 
-  // Start App immediately to avoid white screen
+  // Launch the UI as soon as its required local data is ready. Audio and
+  // background task plugins must not hold the native splash screen open.
   runApp(const ProviderScope(child: MubinApp()));
+  unawaited(_initializeAudioAndBackgroundTasks());
+}
+
+Future<void> _initializeAudioAndBackgroundTasks() async {
+  try {
+    await QuranAudioService.instance.initialize();
+  } catch (error, stackTrace) {
+    debugPrint('Audio service initialization failed: $error\\n$stackTrace');
+  }
+
+  try {
+    await Workmanager().initialize(callbackDispatcher);
+    await Workmanager().registerPeriodicTask(
+      'mubin_notification_reschedule',
+      'reschedule_notifications',
+      frequency: const Duration(hours: 24),
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
+      constraints: Constraints(
+        networkType: NetworkType.notRequired,
+        requiresBatteryNotLow: false,
+        requiresCharging: false,
+        requiresDeviceIdle: false,
+        requiresStorageNotLow: false,
+      ),
+    );
+  } catch (error, stackTrace) {
+    debugPrint('Background task initialization failed: $error\\n$stackTrace');
+  }
 }
 
 Future<void> _initServices() async {

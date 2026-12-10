@@ -3,19 +3,14 @@ import 'package:mubin/core/services/settings_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/adapters.dart';
-import 'package:just_audio_background/just_audio_background.dart';
+import 'core/services/quran_audio_service.dart';
 import 'core/theme/app_theme.dart';
 import 'home/ui/screens/home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await JustAudioBackground.init(
-    androidNotificationChannelId: 'com.devolio.app.mubin.channel.audio',
-    androidNotificationChannelName: 'Quran Audio',
-    androidNotificationOngoing: true,
-    androidNotificationIcon: 'mipmap/launcher_icon',
-  );
+  await QuranAudioService.instance.initialize();
 
   await Hive.initFlutter();
   await Hive.openBox(DbConstants.appBox);
