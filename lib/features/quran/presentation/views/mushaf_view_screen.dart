@@ -2,7 +2,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mubin/core/app_colors.dart';
-import 'package:mubin/core/services/ad_helper.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../../core/services/settings_controller.dart';
@@ -125,17 +124,6 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
           .updateProgress(_currentPage);
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      AdHelper.maybeShowSurahJuzAd(
-        context,
-        onContinue: () {},
-        onSkip: () {
-          if (Navigator.canPop(context)) {
-            Navigator.pop(context);
-          }
-        },
-      );
-    });
   }
 
   @override

@@ -36,7 +36,7 @@ class SettingsState {
     this.language = 'en',
     Reciter? currentReciter,
     this.keepPlayingInBackground = false,
-    this.enableTafseer = false,
+    this.enableTafseer = true,
     this.madhab = 'hanafi',
     this.themeMode = ThemeMode.system,
     this.calculationMethod = 'karachi',
@@ -57,7 +57,6 @@ class SettingsState {
     String? language,
     Reciter? currentReciter,
     bool? keepPlayingInBackground,
-    bool? enableTafseer,
     String? madhab,
     ThemeMode? themeMode,
     String? calculationMethod,
@@ -77,7 +76,7 @@ class SettingsState {
       language: language ?? this.language,
       currentReciter: currentReciter ?? this.currentReciter,
       keepPlayingInBackground: keepPlayingInBackground ?? this.keepPlayingInBackground,
-      enableTafseer: enableTafseer ?? this.enableTafseer,
+      enableTafseer: true,
       madhab: madhab ?? this.madhab,
       themeMode: themeMode ?? this.themeMode,
       calculationMethod: calculationMethod ?? this.calculationMethod,
@@ -103,7 +102,6 @@ class SettingsController extends Notifier<SettingsState> {
 
     final String lang = box.get('language', defaultValue: 'en');
     final bool keepBg = box.get('keepPlayingInBackground', defaultValue: false);
-    final bool tafseerEnabled = box.get('enableTafseer', defaultValue: false);
     final String madhab = box.get('madhab', defaultValue: 'hanafi');
     final String calcMethod = box.get('calculationMethod', defaultValue: 'karachi');
     final String? reciterName = box.get('reciterName');
@@ -137,7 +135,7 @@ class SettingsController extends Notifier<SettingsState> {
       language: lang,
       currentReciter: reciter,
       keepPlayingInBackground: keepBg,
-      enableTafseer: tafseerEnabled,
+      enableTafseer: true,
       madhab: madhab,
       themeMode: themeMode,
       calculationMethod: calcMethod,
@@ -250,11 +248,6 @@ class SettingsController extends Notifier<SettingsState> {
     state = state.copyWith(keepPlayingInBackground: value);
   }
 
-  Future<void> setEnableTafseer(bool value) async {
-    final box = Hive.box(DbConstants.appBox);
-    await box.put('enableTafseer', value);
-    state = state.copyWith(enableTafseer: value);
-  }
 }
 
 final settingsControllerProvider =

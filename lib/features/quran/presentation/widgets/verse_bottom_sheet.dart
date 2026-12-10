@@ -1,5 +1,4 @@
 import 'package:mubin/core/app_colors.dart';
-import 'package:mubin/core/widgets/ad_banner_widget.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:mubin/core/services/tafseer_service.dart';
 import 'package:flutter/material.dart';
@@ -209,10 +208,6 @@ class _VerseBottomSheetState extends ConsumerState<VerseBottomSheet> {
                       ),
               ),
               const SizedBox(height: 24),
-              if (verse.verseNumber % 3 == 0) ...[
-                const Center(child: AdBannerWidget()),
-                const SizedBox(height: 24),
-              ],
               if (settings.enableTafseer && tafseerAsync != null) ...[
                 const Divider(),
                 const SizedBox(height: 12),

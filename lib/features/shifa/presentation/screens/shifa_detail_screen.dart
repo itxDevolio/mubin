@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/app_colors.dart';
 import '../../../../core/services/settings_controller.dart';
 import '../../domain/entities/shifa_entity.dart';
-import '../../../../core/widgets/ad_banner_widget.dart';
 
 class ShifaDetailScreen extends ConsumerStatefulWidget {
   final List<ShifaEntity> duas;
@@ -230,8 +229,6 @@ class _ShifaPageContentState extends State<_ShifaPageContent>
                 const SizedBox(height: 30),
               ],
 
-              // Banner Ad above the counter
-              const AdBannerWidget(),
               const SizedBox(height: 30),
 
               // Counter (styled like Adhkar)

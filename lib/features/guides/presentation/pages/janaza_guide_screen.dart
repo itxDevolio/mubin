@@ -19,15 +19,7 @@ class _JanazaGuideScreenState extends ConsumerState<JanazaGuideScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AdHelper.maybeShowGuideAd(
-        context,
-        onContinue: () {},
-        onSkip: () {
-          if (Navigator.canPop(context)) {
-            Navigator.pop(context);
-          }
-        },
-      );
+      AdHelper.maybeShowGuideAd(context, onContinue: () {});
     });
   }
 

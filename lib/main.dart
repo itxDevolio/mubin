@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:hive_flutter/adapters.dart';
 import 'core/services/quran_audio_service.dart';
+import 'core/services/ad_helper.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -79,6 +80,15 @@ Future<void> _initializeAudioAndBackgroundTasks() async {
   }
 }
 
+Future<void> _initializeAds() async {
+  try {
+    await MobileAds.instance.initialize();
+    await AdHelper.initialize();
+  } catch (error) {
+    debugPrint('AdMob initialization failed: $error');
+  }
+}
+
 Future<void> _initServices() async {
   try {
     // Set local location
@@ -90,8 +100,7 @@ Future<void> _initServices() async {
     final notificationService = NotificationService();
     await notificationService.init();
 
-    // Initialize AdMob and schedule notifications in background to prevent startup lag
-    unawaited(MobileAds.instance.initialize());
+    // Schedule notifications and initialize ads after the main UI is visible.
     unawaited(notificationService.scheduleAllNotifications());
   } catch (e) {
     debugPrint("Initialization Error: $e");
@@ -130,6 +139,9 @@ class _MubinAppState extends ConsumerState<MubinApp> {
     if (mounted) {
       setState(() {
         _isInitialized = true;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_initializeAds());
       });
     }
   }

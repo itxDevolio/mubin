@@ -1,12 +1,10 @@
 import 'package:mubin/core/app_colors.dart';
-import 'package:mubin/core/services/ad_helper.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/dhikr_entity.dart';
 import '../controller/adhkar_provider.dart';
-import '../../../../core/widgets/ad_banner_widget.dart';
 
 class AdhkarListScreen extends ConsumerStatefulWidget {
   final List<DhikrEntity> dhikrList;
@@ -59,23 +57,6 @@ class _AdhkarListScreenState extends ConsumerState<AdhkarListScreen> {
               ? dhikr.urdu
               : (isPashto ? (dhikr.pashto ?? dhikr.english) : dhikr.english);
           final bool showTranslation = translationText.isNotEmpty;
-
-          final bool isMorningEvening =
-              widget.title.contains('Morning') ||
-              widget.title.contains('Evening') ||
-              widget.title.contains('صبح') ||
-              widget.title.contains('شام') ||
-              widget.title.contains('سهار') ||
-              widget.title.contains('ماښام');
-          final bool isSleeping =
-              widget.title.contains('Sleeping') ||
-              widget.title.contains('سونے') ||
-              widget.title.contains('خوب');
-
-          // 1-based positions: 5, 10, 15, 17 for Morning/Evening; 5, 10 for Sleeping
-          final bool shouldShowAd =
-              (isMorningEvening && [5, 10, 15, 17].contains(index + 1)) ||
-              (isSleeping && [5, 10].contains(index + 1));
 
           final fazilatText = isUrdu
               ? dhikr.fazilatUrdu
@@ -138,19 +119,16 @@ class _AdhkarListScreenState extends ConsumerState<AdhkarListScreen> {
                 if (remaining > 0) {
                   hapticFeedBack();
                   ref.read(adhkarCountProvider(dhikr.id).notifier).increment();
-                  if (remaining == 1) {
-                    if (_currentIndex == widget.dhikrList.length - 1) {
-                      AdHelper.showInterstitialWithLoading(context, onContinue: () {}, onSkip: () {});
-                    } else if (_currentIndex < widget.dhikrList.length - 1) {
-                      Future.delayed(const Duration(milliseconds: 350), () {
-                        if (mounted) {
-                          _pageController.nextPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeInOut,
-                          );
-                        }
-                      });
-                    }
+                  if (remaining == 1 &&
+                      _currentIndex < widget.dhikrList.length - 1) {
+                    Future.delayed(const Duration(milliseconds: 350), () {
+                      if (mounted) {
+                        _pageController.nextPage(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                        );
+                      }
+                    });
                   }
                 }
               },
@@ -164,10 +142,6 @@ class _AdhkarListScreenState extends ConsumerState<AdhkarListScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      if (shouldShowAd) ...[
-                        const AdBannerWidget(),
-                        const SizedBox(height: 20),
-                      ],
                       if (fazilatText != null)
                         _buildTag(fazilatText, isRtl, fontFamily),
 

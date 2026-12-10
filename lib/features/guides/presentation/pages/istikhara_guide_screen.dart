@@ -18,15 +18,7 @@ class _IstikharaGuideScreenState extends ConsumerState<IstikharaGuideScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AdHelper.maybeShowGuideAd(
-        context,
-        onContinue: () {},
-        onSkip: () {
-          if (Navigator.canPop(context)) {
-            Navigator.pop(context);
-          }
-        },
-      );
+      AdHelper.maybeShowGuideAd(context, onContinue: () {});
     });
   }
 

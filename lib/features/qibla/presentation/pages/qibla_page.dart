@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/app_colors.dart';
 import '../../../../core/services/settings_controller.dart';
-import '../../../../core/services/ad_helper.dart';
 import '../widgets/qibla_compass_widget.dart';
 import '../controller/qibla_controller.dart';
 import '../../domain/entities/qibla_state.dart';
-import '../../../../core/widgets/ad_banner_widget.dart';
 
 class QiblaPage extends ConsumerStatefulWidget {
   const QiblaPage({super.key});
@@ -16,22 +14,6 @@ class QiblaPage extends ConsumerStatefulWidget {
 }
 
 class _QiblaPageState extends ConsumerState<QiblaPage> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      AdHelper.maybeShowQiblaAd(
-        context,
-        onContinue: () {},
-        onSkip: () {
-          if (Navigator.canPop(context)) {
-            Navigator.pop(context);
-          }
-        },
-      );
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -218,9 +200,6 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          const AdBannerWidget(),
-          const SizedBox(height: 10),
         ],
       ),
     );

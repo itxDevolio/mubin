@@ -1,15 +1,11 @@
-import 'dart:async';
-import 'dart:io';
 import 'package:mubin/core/app_colors.dart';
 import 'package:mubin/core/services/ad_helper.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
 import 'package:mubin/core/services/settings_controller.dart';
-import 'package:mubin/core/widgets/glass_loading_overlay.dart';
 import 'package:mubin/features/quran/domain/entities/reciter.dart';
 import 'package:mubin/features/quran/presentation/controllers/quran_audio_player_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:quran/quran.dart' as quran;
 
@@ -1001,73 +997,7 @@ class AudioPlayingScreen extends ConsumerWidget {
   }
 
   void _loadAndShowAd(BuildContext context, VoidCallback onRewarded) {
-    bool adHandled = false;
-    Timer? timeoutTimer;
-
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        child: GlassLoadingOverlay(message: "Loading Ad..."),
-      ),
-    );
-
-    timeoutTimer = Timer(const Duration(seconds: 7), () {
-      if (!adHandled) {
-        adHandled = true;
-        if (Navigator.canPop(context)) {
-          Navigator.pop(context); // Dismiss loading overlay
-        }
-        onRewarded();
-      }
-    });
-
-    final String rewardedAdUnitId = AdHelper.rewardedAdUnitId;
-
-    RewardedAd.load(
-      adUnitId: rewardedAdUnitId,
-      request: const AdRequest(),
-      rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) {
-          if (adHandled) {
-            ad.dispose();
-            return;
-          }
-          adHandled = true;
-          timeoutTimer?.cancel();
-          if (Navigator.canPop(context)) {
-            Navigator.pop(context); // Dismiss loading overlay
-          }
-
-          ad.fullScreenContentCallback = FullScreenContentCallback(
-            onAdDismissedFullScreenContent: (ad) {
-              ad.dispose();
-            },
-            onAdFailedToShowFullScreenContent: (ad, err) {
-              ad.dispose();
-              onRewarded(); // Fallback
-            },
-          );
-          ad.show(
-            onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
-              onRewarded();
-            },
-          );
-        },
-        onAdFailedToLoad: (LoadAdError error) {
-          if (adHandled) return;
-          adHandled = true;
-          timeoutTimer?.cancel();
-          debugPrint('RewardedAd failed to load: $error');
-          if (Navigator.canPop(context)) {
-            Navigator.pop(context); // Dismiss loading overlay
-          }
-          onRewarded(); // Fallback if ad fails to load
-        },
-      ),
-    );
+    AdHelper.showRewardedDownloadPrompt(context, onRewarded: onRewarded);
   }
 }
 

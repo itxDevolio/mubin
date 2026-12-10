@@ -1,5 +1,6 @@
 import 'package:mubin/core/app_colors.dart';
 import 'package:mubin/core/services/settings_controller.dart';
+import 'package:mubin/core/services/ad_helper.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
 import 'package:mubin/features/quran/domain/entities/reciter.dart';
 import 'package:mubin/features/quran/presentation/controllers/quran_audio_player_controller.dart';
@@ -153,23 +154,6 @@ class SettingsScreen extends ConsumerWidget {
                   },
                 ),
               ),
-              _buildDivider(isDark),
-              _buildSettingsTile(
-                icon: Icons.menu_book_rounded,
-                title: 'Enable Tafseer',
-                subtitle: 'Show detailed Tafseer in verse view',
-                isDark: isDark,
-                trailing: CupertinoSwitch(
-                  value: settings.enableTafseer,
-                  activeTrackColor: AppColors.primaryTeal,
-                  onChanged: (val) {
-                    hapticFeedBack();
-                    ref
-                        .read(settingsControllerProvider.notifier)
-                        .setEnableTafseer(val);
-                  },
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 30),
@@ -254,6 +238,24 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () {
                   hapticFeedBack();
                   _launchPrivacyPolicy();
+                },
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: AdHelper.privacyOptionsRequired,
+                builder: (context, isRequired, child) {
+                  if (!isRequired) return const SizedBox.shrink();
+                  return Column(
+                    children: [
+                      _buildDivider(isDark),
+                      _buildSettingsTile(
+                        icon: Icons.privacy_tip_outlined,
+                        title: 'Privacy choices',
+                        subtitle: 'Manage your ad privacy settings',
+                        isDark: isDark,
+                        onTap: AdHelper.showPrivacyOptions,
+                      ),
+                    ],
+                  );
                 },
               ),
             ],

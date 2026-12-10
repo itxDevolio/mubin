@@ -514,7 +514,6 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
                             const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final hadith = hadiths[index];
-                          final bool showAd = (index > 0 && index % 5 == 0);
 
                           final String bookName = BookModel.getBookNameFromSlug(
                             hadith.bookSlug,
@@ -731,18 +730,6 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
                             ),
                           );
 
-                          if (showAd) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                const Padding(
-                                  padding: EdgeInsets.only(bottom: 12.0),
-                                  child: AdBannerWidget(),
-                                ),
-                                hadithCard,
-                              ],
-                            );
-                          }
                           return hadithCard;
                         },
                       );
