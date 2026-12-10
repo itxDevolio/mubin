@@ -245,9 +245,6 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
 
     if (!mounted) return;
 
-    // Automatically play verse audio on tap
-    ref.read(quranAudioPlayerControllerProvider.notifier).playVerseAudio(verse.audioUrl, verse.id);
-
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,

@@ -357,6 +357,25 @@ class QuranAudioPlayerController extends Notifier<AudioState>
     }
   }
 
+  List<String> _getVerseUrls(int surahNumber, int verseNumber, Reciter reciter) {
+    final surahStr = surahNumber.toString().padLeft(3, '0');
+    final verseStr = verseNumber.toString().padLeft(3, '0');
+
+    if (reciter.name.contains('Sudais')) {
+      return [
+        "https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/$surahStr$verseStr.mp3",
+        "http://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/$surahStr$verseStr.mp3",
+        "https://www.everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/$surahStr$verseStr.mp3",
+      ];
+    } else {
+      return [
+        "https://everyayah.com/data/Alafasy_128kbps/$surahStr$verseStr.mp3",
+        "http://everyayah.com/data/Alafasy_128kbps/$surahStr$verseStr.mp3",
+        "https://www.everyayah.com/data/Alafasy_128kbps/$surahStr$verseStr.mp3",
+      ];
+    }
+  }
+
   List<String> _getSurahUrls(int surahNumber, Reciter reciter) {
     final numPadded = surahNumber.toString().padLeft(3, '0');
 
@@ -388,53 +407,61 @@ class QuranAudioPlayerController extends Notifier<AudioState>
   Future<void> playVerseAudio(String url, int verseId) async {
     final int surahNumber = verseId ~/ 1000;
     final int verseNumber = verseId % 1000;
-    final correctedUrl = getVerseAudioUrl(surahNumber, verseNumber, state.currentReciter);
+    final candidateUrls = _getVerseUrls(surahNumber, verseNumber, state.currentReciter);
 
-    debugPrint('Attempting to play verse audio for ${state.currentReciter.name}: $correctedUrl');
-    final String secureUrl = correctedUrl.replaceFirst('http://', 'https://');
     _lastRequestedVerse = verseId;
     _lastRequestedSurah = null;
 
     state = state.copyWith(errorMessage: null);
 
-    try {
-      if (state.currentAudioUrl == secureUrl &&
-          state.playingVerseId == verseId) {
+    if (state.playingVerseId == verseId && state.currentAudioUrl != null) {
+      try {
         if (!state.isPlaying) {
           await _audioPlayer.play();
         } else {
           await _audioPlayer.pause();
         }
-      } else {
-        await _audioPlayer.stop();
+        return;
+      } catch (_) {}
+    }
 
-        if (_lastRequestedVerse != verseId) return;
+    await _audioPlayer.stop();
+    if (_lastRequestedVerse != verseId) return;
 
-        state = state.copyWith(
-          isLoading: true,
-          currentAudioUrl: secureUrl,
-          playingVerseId: verseId,
-          currentSurahNumber: null,
-          errorMessage: null,
-          isPlayingFromLocal: false,
-        );
+    state = state.copyWith(
+      isLoading: true,
+      playingVerseId: verseId,
+      currentSurahNumber: null,
+      errorMessage: null,
+      isPlayingFromLocal: false,
+    );
 
-        final source = await _getAudioSource(secureUrl, null, verseId: verseId);
+    Object? lastError;
+    for (final candidateUrl in candidateUrls) {
+      if (_lastRequestedVerse != verseId) return;
+
+      try {
+        debugPrint('Trying verse audio URL: $candidateUrl');
+        state = state.copyWith(currentAudioUrl: candidateUrl);
+        final source = await _getAudioSource(candidateUrl, null, verseId: verseId);
         if (_lastRequestedVerse != verseId) return;
 
         await _audioPlayer.setAudioSource(source);
         await _audioPlayer.play();
-        debugPrint('Verse audio playback started');
+        debugPrint('Verse audio playback started successfully with URL: $candidateUrl');
+        return;
+      } catch (e) {
+        debugPrint('Failed streaming verse URL $candidateUrl: $e');
+        lastError = e;
       }
-    } catch (e) {
-      debugPrint('Error playing verse audio: $e');
-      if (_lastRequestedVerse == verseId) {
-        state = state.copyWith(
-          isLoading: false,
-          isPlaying: false,
-          errorMessage: "Failed to play verse. Check your internet connection.",
-        );
-      }
+    }
+
+    if (_lastRequestedVerse == verseId) {
+      state = state.copyWith(
+        isLoading: false,
+        isPlaying: false,
+        errorMessage: "Failed to play verse audio. Check internet connection.",
+      );
     }
   }
 
