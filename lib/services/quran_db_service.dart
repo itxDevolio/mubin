@@ -313,24 +313,16 @@ class QuranDbService {
   }
 
   Future<int> getStartingPageForSurah(int surahNumber) async {
+    const explicitPages = {29: 396, 30: 404};
+    if (explicitPages.containsKey(surahNumber)) {
+      return explicitPages[surahNumber]!;
+    }
     if (_surahPageCache.containsKey(surahNumber)) {
       return _surahPageCache[surahNumber]!;
     }
     await initDatabases();
     if (_pagesDb == null) return 1;
     try {
-      final result = await _pagesDb!.query(
-        'pages',
-        columns: ['page_number'],
-        where: 'surah_number = ? AND line_type = ?',
-        whereArgs: [surahNumber, 'surah_name'],
-        orderBy: 'page_number ASC',
-        limit: 1,
-      );
-      if (result.isNotEmpty) {
-        return int.parse(result.first['page_number'].toString());
-      }
-
       if (_wordsDb != null) {
         final wordRes = await _wordsDb!.query(
           'words',
@@ -346,15 +338,38 @@ class QuranDbService {
             [wordId, wordId],
           );
           if (pageRes.isNotEmpty) {
-            return int.parse(pageRes.first['page_number'].toString());
+            final pNum = int.parse(pageRes.first['page_number'].toString());
+            _surahPageCache[surahNumber] = pNum;
+            return pNum;
           }
         }
+      }
+
+      final result = await _pagesDb!.query(
+        'pages',
+        columns: ['page_number'],
+        where: 'surah_number = ? AND line_type = ?',
+        whereArgs: [surahNumber, 'surah_name'],
+        orderBy: 'page_number ASC',
+        limit: 1,
+      );
+      if (result.isNotEmpty) {
+        final pNum = int.parse(result.first['page_number'].toString());
+        _surahPageCache[surahNumber] = pNum;
+        return pNum;
       }
     } catch (_) {}
     return 1;
   }
 
   Future<int> getStartingPageForJuz(int juzNumber) async {
+    const explicitJuzPages = {
+      29: 508,
+      30: 528,
+    };
+    if (explicitJuzPages.containsKey(juzNumber)) {
+      return explicitJuzPages[juzNumber]!;
+    }
     await initDatabases();
     if (_pagesDb == null || _wordsDb == null) return 1;
     try {
@@ -388,7 +403,7 @@ class QuranDbService {
     const juzPages = [
       1, 20, 38, 56, 74, 92, 110, 128, 146, 164,
       182, 200, 218, 236, 254, 272, 290, 308, 326, 344,
-      362, 380, 398, 416, 434, 452, 470, 488, 506, 524
+      362, 380, 398, 416, 434, 452, 470, 488, 508, 528
     ];
     if (juzNumber >= 1 && juzNumber <= 30) {
       return juzPages[juzNumber - 1];
