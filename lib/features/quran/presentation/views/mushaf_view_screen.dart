@@ -540,59 +540,59 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
       final Color secondaryColor =
       isDark ? const Color(0xFFB9AA8C) : const Color(0xFF777064);
 
-      final Color borderColor =
-      isDark ? const Color(0xFF5D5139) : const Color(0xFFD8C49A);
+      // Helper for Arabic-Indic digits with i'rab
+      String toArabicDigits(int number) {
+        const english = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+        String val = number.toString();
+        for (int i = 0; i < 10; i++) {
+          val = val.replaceAll(english[i], arabic[i]);
+        }
+        return val;
+      }
 
-      final Color surfaceColor =
-      isDark ? const Color(0xFF172D25) : const Color(0xFFF8F3E7);
+      final arabicVerseCount = '${toArabicDigits(verseCount)} آيَاتٍ';
 
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-        child: Directionality(
-          textDirection: TextDirection.rtl,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: surfaceColor,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: borderColor.withValues(alpha: 0.65),
-              ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF152A22) : const Color(0xFFF4EEDC),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isDark ? const Color(0xFF325946) : const Color(0xFFD4C3A3),
+              width: 1,
             ),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.center,
               textDirection: TextDirection.rtl,
               children: [
-                // Right: Surah Name & Verse Count
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                // Right: Surah Name + Verse Count (Arabic with i'rab)
+                Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       'سُورَةُ $surahName',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       textDirection: TextDirection.rtl,
                       style: TextStyle(
                         fontFamily: 'Amiri',
-                        fontSize: 16,
-                        height: 1.15,
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                         color: primaryColor,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(width: 8),
                     Text(
-                      '$verseCount آيات • $revelationPlace',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      '• $arabicVerseCount',
                       textDirection: TextDirection.rtl,
                       style: TextStyle(
                         fontFamily: 'Amiri',
-                        fontSize: 11,
-                        height: 1.1,
+                        fontSize: 12,
                         color: secondaryColor,
                       ),
                     ),
@@ -620,29 +620,25 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
                     ),
                   ),
 
-                // Left: Decoration or Badge
+                // Left: Maki / Madani Badge
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: primaryColor.withValues(alpha: 0.10),
+                    color: primaryColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: borderColor.withValues(alpha: 0.5),
+                      color: primaryColor.withValues(alpha: 0.3),
+                      width: 0.8,
                     ),
                   ),
                   child: Text(
-                    surahName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    revelationPlace,
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
                       fontFamily: 'Amiri',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: secondaryColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: primaryColor,
                     ),
                   ),
                 ),
