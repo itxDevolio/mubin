@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/app_colors.dart';
+import '../../../../core/services/ad_helper.dart';
 import '../../../../core/services/settings_controller.dart';
 import '../controller/dua_notifier.dart';
 import '../../domain/entities/dua_entity.dart';
@@ -247,14 +248,22 @@ class DuaTile extends StatelessWidget {
               : const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
         ),
         onTap: () {
-          Navigator.push(
+          AdHelper.maybeShowActionInterstitial(
             context,
-            MaterialPageRoute(
-              builder: (context) => DuaDetailScreen(
-                duas: duas,
-                initialIndex: index,
-              ),
-            ),
+            actionKey: 'dua_open',
+            every: 5,
+            onContinue: () {
+              if (!context.mounted) return;
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => DuaDetailScreen(
+                    duas: duas,
+                    initialIndex: index,
+                  ),
+                ),
+              );
+            },
           );
         },
       ),

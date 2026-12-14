@@ -44,6 +44,7 @@ class AdHelper {
 
   static InterstitialAd? _interstitialAd;
   static bool _isLoadingInterstitial = false;
+  static final Map<String, int> _debugActionCounts = {};
   static AppOpenAd? _appOpenAd;
   static DateTime? _appOpenLoadedAt;
   static bool _isLoadingAppOpen = false;
@@ -114,8 +115,8 @@ class AdHelper {
   }
 
   /// Shows an app-open ad over the loading screen or on a later app resume.
-  /// Ads are capped at once per 24 hours and skip if another full-screen ad
-  /// was shown in the last four hours.
+  /// Capped at two per day and one every six hours; other full-screen ads
+  /// suppress it for two hours.
   static Future<void> maybeShowAppOpenAd(
     BuildContext context,
   ) async {
@@ -127,9 +128,17 @@ class AdHelper {
       final prefs = await SharedPreferences.getInstance();
       if ((prefs.getInt('app_launch_count') ?? 0) < 3) return;
 
-      final now = DateTime.now().millisecondsSinceEpoch;
+      final now = DateTime.now();
+      final nowMillis = now.millisecondsSinceEpoch;
+      final today = now.toIso8601String().split('T').first;
+      if (prefs.getString('app_open_date') != today) {
+        await prefs.setString('app_open_date', today);
+        await prefs.setInt('app_open_daily_count', 0);
+      }
+      if ((prefs.getInt('app_open_daily_count') ?? 0) >= 2) return;
+
       final lastAppOpen = prefs.getInt('app_open_last_shown') ?? 0;
-      if (now - lastAppOpen < const Duration(hours: 24).inMilliseconds) return;
+      if (nowMillis - lastAppOpen < const Duration(hours: 6).inMilliseconds) return;
 
       final otherFullscreenTimes = [
         prefs.getInt('app_interstitial_last_shown') ?? 0,
@@ -137,7 +146,7 @@ class AdHelper {
       ];
       if (otherFullscreenTimes.any(
         (time) => time > 0 &&
-            now - time < const Duration(hours: 4).inMilliseconds,
+            nowMillis - time < const Duration(hours: 2).inMilliseconds,
       )) {
         return;
       }
@@ -159,7 +168,11 @@ class AdHelper {
 
       _appOpenAd = null;
       _appOpenLoadedAt = null;
-      await prefs.setInt('app_open_last_shown', now);
+      await prefs.setInt('app_open_last_shown', nowMillis);
+      await prefs.setInt(
+        'app_open_daily_count',
+        (prefs.getInt('app_open_daily_count') ?? 0) + 1,
+      );
 
       final dismissed = Completer<void>();
       void finish() {
@@ -259,6 +272,9 @@ class AdHelper {
         onAdLoaded: (ad) {
           _isLoadingInterstitial = false;
           _interstitialAd = ad;
+          debugPrint(
+            'Interstitial ad loaded (${kDebugMode ? 'test' : 'production'} unit).',
+          );
         },
         onAdFailedToLoad: (error) {
           _isLoadingInterstitial = false;
@@ -289,52 +305,97 @@ class AdHelper {
     );
   }
 
-  /// Shows a full-screen ad occasionally at a top-level feature transition.
-  /// The destination opens immediately when no ad is ready or when capped.
-  static Future<void> maybeShowFeatureInterstitial(
+  /// Counts an action and shows an interstitial at its configured interval.
+  /// Debug runs use test ads without persistent caps so the flow is easy to verify.
+  static Future<void> maybeShowActionInterstitial(
     BuildContext context, {
+    required String actionKey,
+    required int every,
     required VoidCallback onContinue,
   }) async {
-    bool eligible = false;
+    var isDue = false;
+    var eligible = false;
+    SharedPreferences? prefs;
+    var dailyCount = 0;
+    var nowMillis = DateTime.now().millisecondsSinceEpoch;
+
     try {
-      final prefs = await SharedPreferences.getInstance();
+      prefs = await SharedPreferences.getInstance();
+      int actionCount;
+      if (kDebugMode) {
+        actionCount = (_debugActionCounts[actionKey] ?? 0) + 1;
+        _debugActionCounts[actionKey] = actionCount;
+      } else {
+        final actionCountKey = 'ad_action_${actionKey}_count';
+        actionCount = (prefs.getInt(actionCountKey) ?? 0) + 1;
+        await prefs.setInt(actionCountKey, actionCount);
+      }
+
+      if (every <= 0 || actionCount % every != 0) {
+        onContinue();
+        return;
+      }
+      isDue = true;
+
       final now = DateTime.now();
+      nowMillis = now.millisecondsSinceEpoch;
       final today = now.toIso8601String().split('T').first;
       final savedDate = prefs.getString('app_interstitial_date') ?? '';
-      var dailyCount = prefs.getInt('app_interstitial_daily_count') ?? 0;
-
+      dailyCount = prefs.getInt('app_interstitial_daily_count') ?? 0;
       if (savedDate != today) {
         dailyCount = 0;
         await prefs.setString('app_interstitial_date', today);
         await prefs.setInt('app_interstitial_daily_count', 0);
       }
 
-      final featureOpens = (prefs.getInt('app_feature_open_count') ?? 0) + 1;
-      await prefs.setInt('app_feature_open_count', featureOpens);
-      final lastShownMillis = prefs.getInt('app_interstitial_last_shown') ?? 0;
-      final cooldownPassed =
-          now.millisecondsSinceEpoch - lastShownMillis >=
-          const Duration(hours: 4).inMilliseconds;
-
-      eligible = featureOpens % 4 == 0 && dailyCount < 2 && cooldownPassed;
-      if (eligible && _interstitialAd != null) {
-        await prefs.setInt('app_interstitial_daily_count', dailyCount + 1);
-        await prefs.setInt(
-          'app_interstitial_last_shown',
-          now.millisecondsSinceEpoch,
-        );
+      if (kDebugMode) {
+        eligible = _canRequestAds.value;
       } else {
-        eligible = false;
+        final lastShown = prefs.getInt('app_interstitial_last_shown') ?? 0;
+        final appOpenRecentlyShown =
+            nowMillis - (prefs.getInt('app_open_last_shown') ?? 0) <
+            const Duration(hours: 2).inMilliseconds;
+        final rewardedRecentlyShown =
+            nowMillis - (prefs.getInt('rewarded_download_last_shown') ?? 0) <
+            const Duration(hours: 2).inMilliseconds;
+        eligible = dailyCount < 5 &&
+            nowMillis - lastShown >= const Duration(minutes: 5).inMilliseconds &&
+            !appOpenRecentlyShown &&
+            !rewardedRecentlyShown &&
+            _canRequestAds.value;
       }
     } catch (error) {
-      debugPrint('Could not check feature interstitial frequency: $error');
+      debugPrint('Could not check action interstitial frequency: $error');
+    }
+
+    if (!isDue || !eligible || !context.mounted) {
+      if (isDue && !_canRequestAds.value) {
+        debugPrint('Interstitial skipped: ad requests are not allowed yet.');
+      }
+      onContinue();
+      return;
+    }
+
+    if (_interstitialAd == null) {
+      _loadInterstitial();
+      final loadDeadline = DateTime.now().add(const Duration(seconds: 4));
+      while (_interstitialAd == null &&
+          _isLoadingInterstitial &&
+          DateTime.now().isBefore(loadDeadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
     }
 
     final ad = _interstitialAd;
-    if (!eligible || ad == null || !context.mounted) {
-      if (ad == null) _loadInterstitial();
+    if (ad == null || !context.mounted) {
+      debugPrint('Interstitial skipped: no ad became ready for this action.');
       onContinue();
       return;
+    }
+
+    if (!kDebugMode && prefs != null) {
+      await prefs.setInt('app_interstitial_daily_count', dailyCount + 1);
+      await prefs.setInt('app_interstitial_last_shown', nowMillis);
     }
 
     _interstitialAd = null;

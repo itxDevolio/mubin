@@ -1,4 +1,5 @@
 import 'package:mubin/core/app_colors.dart';
+import 'package:mubin/core/services/ad_helper.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:mubin/core/constant/db_consts.dart';
@@ -533,12 +534,20 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
                           Widget hadithCard = InkWell(
                             onTap: () {
                               hapticFeedBack();
-                              Navigator.push(
+                              AdHelper.maybeShowActionInterstitial(
                                 context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      HadithDetailScreen(hadith: hadith),
-                                ),
+                                actionKey: 'hadith_open',
+                                every: 5,
+                                onContinue: () {
+                                  if (!context.mounted) return;
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          HadithDetailScreen(hadith: hadith),
+                                    ),
+                                  );
+                                },
                               );
                             },
                             borderRadius: BorderRadius.circular(16),

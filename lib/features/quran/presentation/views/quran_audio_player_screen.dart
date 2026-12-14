@@ -1,5 +1,6 @@
 import 'package:mubin/core/app_colors.dart';
 import 'package:mubin/core/services/ad_helper.dart';
+import '../../../../core/widgets/ad_banner_widget.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:flutter/material.dart';
@@ -190,7 +191,15 @@ class _QuranAudioPlayerScreenState extends ConsumerState<QuranAudioPlayerScreen>
 
                       return InkWell(
                         onTap: () {
-                          if (isCurrent) {
+                          void openPlayer() {
+                            if (!context.mounted) return;
+                            if (!isCurrent) {
+                              ref
+                                  .read(
+                                    quranAudioPlayerControllerProvider.notifier,
+                                  )
+                                  .playSurah(surah.number);
+                            }
                             Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -198,18 +207,16 @@ class _QuranAudioPlayerScreenState extends ConsumerState<QuranAudioPlayerScreen>
                                     const AudioPlayingScreen(),
                               ),
                             );
+                          }
+
+                          if (isCurrent) {
+                            openPlayer();
                           } else {
-                            ref
-                                .read(
-                                  quranAudioPlayerControllerProvider.notifier,
-                                )
-                                .playSurah(surah.number);
-                            Navigator.push(
+                            AdHelper.maybeShowActionInterstitial(
                               context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const AudioPlayingScreen(),
-                              ),
+                              actionKey: 'audio_surah_open',
+                              every: 5,
+                              onContinue: openPlayer,
                             );
                           }
                         },
@@ -303,34 +310,28 @@ class _QuranAudioPlayerScreenState extends ConsumerState<QuranAudioPlayerScreen>
                                 )
                               else
                                 Builder(
-                                  builder: (context) {
-                                    final isProtected = ref.read(quranAudioPlayerControllerProvider.notifier).isAdProtectedSurah(surah.number);
-                                    return IconButton(
-                                      icon: const Icon(
-                                        Icons.download_for_offline_outlined,
-                                        size: 20,
-                                      ),
-                                      onPressed: () {
-                                        hapticFeedBack();
-                                        if (isProtected) {
-                                          _loadAndShowAd(() {
-                                            ref
-                                                .read(quranAudioPlayerControllerProvider.notifier)
-                                                .downloadSurah(surah.number);
-                                          });
-                                        } else {
-                                          ref
-                                              .read(quranAudioPlayerControllerProvider.notifier)
-                                              .downloadSurah(surah.number);
-                                        }
-                                      },
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(),
-                                      color: isDark
-                                          ? Colors.white54
-                                          : Colors.black54,
-                                    );
-                                  },
+                                  builder: (context) => IconButton(
+                                    icon: const Icon(
+                                      Icons.download_for_offline_outlined,
+                                      size: 20,
+                                    ),
+                                    onPressed: () {
+                                      hapticFeedBack();
+                                      AdHelper.maybeShowActionInterstitial(
+                                        context,
+                                        actionKey: 'surah_download',
+                                        every: 3,
+                                        onContinue: () => ref
+                                            .read(quranAudioPlayerControllerProvider.notifier)
+                                            .downloadSurah(surah.number),
+                                      );
+                                    },
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
+                                    color: isDark
+                                        ? Colors.white54
+                                        : Colors.black54,
+                                  ),
                                 ),
                             ],
                           ),
@@ -350,8 +351,11 @@ class _QuranAudioPlayerScreenState extends ConsumerState<QuranAudioPlayerScreen>
           ),
         ],
       ),
-      bottomNavigationBar: audioState.errorMessage != null && !audioState.isPlaying && !audioState.isLoading
-          ? Container(
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (audioState.errorMessage != null && !audioState.isPlaying && !audioState.isLoading)
+            Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
@@ -401,101 +405,100 @@ class _QuranAudioPlayerScreenState extends ConsumerState<QuranAudioPlayerScreen>
                 ),
               ),
             )
-          : (audioState.currentSurahNumber != null
-              ? Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
-                    border: Border(
-                      top: BorderSide(
-                        color: isDark ? AppColors.borderDark : AppColors.borderLight,
-                        width: 1,
-                      ),
-                    ),
+          else if (audioState.currentSurahNumber != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+                border: Border(
+                  top: BorderSide(
+                    color: isDark ? AppColors.borderDark : AppColors.borderLight,
+                    width: 1,
                   ),
-                  child: SafeArea(
-                    child: InkWell(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const AudioPlayingScreen(),
-                          ),
-                        );
-                      },
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primaryTeal,
-                              shape: BoxShape.circle,
-                            ),
-                            child: audioState.isLoading
-                                ? const Center(
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Icon(
-                                    audioState.isPlaying
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded,
-                                    color: Colors.white,
-                                    size: 24,
-                                  ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  quran.getSurahNameEnglish(audioState.currentSurahNumber!),
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
-                                  ),
-                                ),
-                                Text(
-                                  audioState.currentReciter.name,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            icon: Icon(
-                              audioState.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_fill,
-                              color: AppColors.primaryTeal,
-                              size: 32,
-                            ),
-                            onPressed: () {
-                              hapticFeedBack();
-                              if (audioState.isPlaying) {
-                                ref.read(quranAudioPlayerControllerProvider.notifier).pauseAudio();
-                              } else {
-                                ref.read(quranAudioPlayerControllerProvider.notifier).resumeAudio();
-                              }
-                            },
-                          ),
-                        ],
+                ),
+              ),
+              child: SafeArea(
+                child: InkWell(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AudioPlayingScreen(),
                       ),
-                    ),
+                    );
+                  },
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primaryTeal,
+                          shape: BoxShape.circle,
+                        ),
+                        child: audioState.isLoading
+                            ? const Center(
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Icon(
+                                audioState.isPlaying
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              quran.getSurahNameEnglish(audioState.currentSurahNumber!),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                              ),
+                            ),
+                            Text(
+                              audioState.currentReciter.name,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(
+                          audioState.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_fill,
+                          color: AppColors.primaryTeal,
+                          size: 32,
+                        ),
+                        onPressed: () {
+                          hapticFeedBack();
+                          if (audioState.isPlaying) {
+                            ref.read(quranAudioPlayerControllerProvider.notifier).pauseAudio();
+                          } else {
+                            ref.read(quranAudioPlayerControllerProvider.notifier).resumeAudio();
+                          }
+                        },
+                      ),
+                    ],
                   ),
-                )
-              : null),
+                ),
+              ),
+            ),
+          const SafeArea(child: AdBannerWidget()),
+        ],
+      ),
     );
   }
 
-  void _loadAndShowAd(VoidCallback onRewarded) {
-    AdHelper.showRewardedDownloadPrompt(context, onRewarded: onRewarded);
-  }
 }

@@ -1,5 +1,6 @@
 import 'package:mubin/core/app_colors.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
+import '../../../../core/services/ad_helper.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -119,15 +120,23 @@ class _AdhkarListScreenState extends ConsumerState<AdhkarListScreen> {
                 if (remaining > 0) {
                   hapticFeedBack();
                   ref.read(adhkarCountProvider(dhikr.id).notifier).increment();
-                  if (remaining == 1 &&
-                      _currentIndex < widget.dhikrList.length - 1) {
+                  if (remaining == 1) {
                     Future.delayed(const Duration(milliseconds: 350), () {
-                      if (mounted) {
-                        _pageController.nextPage(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeInOut,
-                        );
-                      }
+                      if (!mounted) return;
+                      AdHelper.maybeShowActionInterstitial(
+                        context,
+                        actionKey: 'adhkar_completion',
+                        every: 5,
+                        onContinue: () {
+                          if (mounted &&
+                              _currentIndex < widget.dhikrList.length - 1) {
+                            _pageController.nextPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeInOut,
+                            );
+                          }
+                        },
+                      );
                     });
                   }
                 }

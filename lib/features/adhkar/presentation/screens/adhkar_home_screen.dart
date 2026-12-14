@@ -1,5 +1,6 @@
 import 'package:mubin/core/app_colors.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
+import '../../../../core/services/ad_helper.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:mubin/features/tasbeeh/presentation/screens/tasbeeh_list_screen.dart';
 import 'package:flutter/material.dart';
@@ -110,9 +111,17 @@ class AdhkarHomeScreen extends ConsumerWidget {
     return InkWell(
       onTap: () {
         hapticFeedBack();
-        Navigator.push(
+        AdHelper.maybeShowActionInterstitial(
           context,
-          MaterialPageRoute(builder: (_) => const TasbeehListScreen()),
+          actionKey: 'tasbeeh_list_open',
+          every: 4,
+          onContinue: () {
+            if (!context.mounted) return;
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TasbeehListScreen()),
+            );
+          },
         );
       },
       borderRadius: BorderRadius.circular(20),
@@ -233,14 +242,22 @@ class AdhkarHomeScreen extends ConsumerWidget {
     return InkWell(
       onTap: () {
         hapticFeedBack();
-        Navigator.push(
+        AdHelper.maybeShowActionInterstitial(
           context,
-          MaterialPageRoute(
-            builder: (_) => AdhkarListScreen(
-              dhikrList: category.dhikrs,
-              title: displayTitle,
-            ),
-          ),
+          actionKey: 'adhkar_session_start',
+          every: 4,
+          onContinue: () {
+            if (!context.mounted) return;
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AdhkarListScreen(
+                  dhikrList: category.dhikrs,
+                  title: displayTitle,
+                ),
+              ),
+            );
+          },
         );
       },
       borderRadius: BorderRadius.circular(16),

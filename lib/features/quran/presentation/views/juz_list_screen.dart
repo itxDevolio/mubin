@@ -4,6 +4,7 @@ import 'package:mubin/core/services/settings_controller.dart';
 import '../../../../services/quran_db_service.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
+import '../../../../core/services/ad_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'mushaf_view_screen.dart';
 
@@ -216,14 +217,22 @@ class _JuzListScreenState extends ConsumerState<JuzListScreen> {
                                 470, 488, 508, 528
                               ];
                               final calculatedPage = juzPages[juzNumber - 1];
-                              Navigator.push(
+                              AdHelper.maybeShowActionInterstitial(
                                 context,
-                                MaterialPageRoute(
-                                  builder: (context) => MushafViewScreen(
-                                    initialPage: calculatedPage,
-                                    shouldUpdateProgress: false,
-                                  ),
-                                ),
+                                actionKey: 'juz_selection',
+                                every: 3,
+                                onContinue: () {
+                                  if (!context.mounted) return;
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => MushafViewScreen(
+                                        initialPage: calculatedPage,
+                                        shouldUpdateProgress: false,
+                                      ),
+                                    ),
+                                  );
+                                },
                               );
                             },
                             borderRadius: BorderRadius.circular(12),

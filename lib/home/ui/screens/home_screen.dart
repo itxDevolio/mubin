@@ -1,7 +1,7 @@
 import 'package:mubin/core/app_colors.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
-import 'package:mubin/core/services/notification_service.dart';
 import 'package:mubin/core/services/ad_helper.dart';
+import 'package:mubin/core/services/notification_service.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:mubin/features/adhkar/presentation/screens/adhkar_home_screen.dart';
 import 'package:mubin/features/hadith/presentation/screens/books_screen.dart';
@@ -45,16 +45,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     super.dispose();
   }
 
-  void _openFeature(WidgetBuilder builder) {
-    AdHelper.maybeShowFeatureInterstitial(
-      context,
-      onContinue: () {
-        if (!mounted) return;
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: builder),
-        );
-      },
-    );
+  void _openFeature(
+    WidgetBuilder builder, {
+    String? adActionKey,
+    int adEvery = 4,
+  }) {
+    void openFeature() {
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: builder),
+      );
+    }
+
+    if (adActionKey == null) {
+      openFeature();
+    } else {
+      AdHelper.maybeShowActionInterstitial(
+        context,
+        actionKey: adActionKey,
+        every: adEvery,
+        onContinue: openFeature,
+      );
+    }
   }
 
   @override
@@ -172,7 +184,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   isRtl: isRtl,
                                   isPashto: isPashto,
                                   onTap: () {
-                                    _openFeature((context) => BooksScreen());
+                                    _openFeature(
+                                      (context) => BooksScreen(),
+                                      adActionKey: 'hadith_feature_open',
+                                    );
                                   },
                                 ),
                                 const SizedBox(width: 8),
@@ -184,7 +199,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   isRtl: isRtl,
                                   isPashto: isPashto,
                                   onTap: () {
-                                    _openFeature((context) => AdhkarHomeScreen());
+                                    _openFeature(
+                                      (context) => AdhkarHomeScreen(),
+                                      adActionKey: 'adhkar_feature_open',
+                                    );
                                   },
                                 ),
                               ],
@@ -205,7 +223,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   isPashto: isPashto,
                                   onTap: () {
                                     hapticFeedBack();
-                                    _openFeature((context) => const ShifaListScreen());
+                                    _openFeature(
+                                      (context) => const ShifaListScreen(),
+                                      adActionKey: 'shifa_feature_open',
+                                    );
                                   },
                                 ),
                                 const SizedBox(width: 8),
@@ -217,7 +238,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   isRtl: isRtl,
                                   isPashto: isPashto,
                                   onTap: () {
-                                    _openFeature((context) => const QiblaPage());
+                                    _openFeature(
+                                      (context) => const QiblaPage(),
+                                      adActionKey: 'qibla_feature_open',
+                                    );
                                   },
                                 ),
                                 const SizedBox(width: 8),
@@ -230,7 +254,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   isPashto: isPashto,
                                   onTap: () {
                                     hapticFeedBack();
-                                    _openFeature((context) => const DuaListScreen());
+                                    _openFeature(
+                                      (context) => const DuaListScreen(),
+                                      adActionKey: 'dua_feature_open',
+                                    );
                                   },
                                 ),
                               ],
@@ -263,7 +290,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       isRtl: isRtl,
                                   isPashto: isPashto,
                                       onTap: () {
-                                        _openFeature((context) => const JanazaGuideScreen());
+                                        _openFeature(
+                                          (context) => const JanazaGuideScreen(),
+                                          adActionKey: 'guide_feature_open',
+                                          adEvery: 5,
+                                        );
                                       },
                                     ),
                                     InfoGuideCard(
@@ -282,7 +313,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       isRtl: isRtl,
                                   isPashto: isPashto,
                                       onTap: () {
-                                        _openFeature((context) => const IstikharaGuideScreen());
+                                        _openFeature(
+                                          (context) => const IstikharaGuideScreen(),
+                                          adActionKey: 'guide_feature_open',
+                                          adEvery: 5,
+                                        );
                                       },
                                     ),
 

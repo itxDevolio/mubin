@@ -1,4 +1,5 @@
 import 'package:mubin/core/app_colors.dart';
+import '../../../../core/widgets/ad_banner_widget.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,6 +53,7 @@ class BookmarkListScreen extends ConsumerWidget {
           onPressed: () => Navigator.pop(context),
         ),
       ),
+      bottomNavigationBar: const SafeArea(child: AdBannerWidget()),
       body: bookmarksState.when(
         data: (bookmarksList) {
           if (bookmarksList.isEmpty) {

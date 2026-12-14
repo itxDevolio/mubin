@@ -1,4 +1,5 @@
 import 'package:mubin/core/app_colors.dart';
+import 'package:mubin/core/services/ad_helper.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:mubin/core/services/tafseer_service.dart';
 import 'package:flutter/material.dart';
@@ -314,6 +315,7 @@ class _VerseBottomSheetState extends ConsumerState<VerseBottomSheet> {
         : (isUrdu ? 'NotoNastaliqUrdu' : 'Poppins');
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final controller = TextEditingController();
+    final parentContext = context;
 
     showDialog(
       context: context,
@@ -405,16 +407,25 @@ class _VerseBottomSheetState extends ConsumerState<VerseBottomSheet> {
             ),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               final namedVerse = verse.copyWith(
                 bookmarkName: controller.text.trim().isEmpty
                     ? null
                     : controller.text.trim(),
               );
-              ref
+              await ref
                   .read(bookmarkControllerProvider.notifier)
                   .toggleBookmarkState(namedVerse);
+              if (!context.mounted) return;
               Navigator.pop(context);
+              await Future<void>.delayed(const Duration(milliseconds: 250));
+              if (!parentContext.mounted) return;
+              AdHelper.maybeShowActionInterstitial(
+                parentContext,
+                actionKey: 'bookmark_save',
+                every: 5,
+                onContinue: () {},
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryTeal,

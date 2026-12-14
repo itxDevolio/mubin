@@ -1,6 +1,7 @@
 import 'package:mubin/core/app_colors.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
+import '../../../../core/services/ad_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quran/quran.dart' as quran;
 import '../../../../core/services/settings_controller.dart';
@@ -186,14 +187,22 @@ class _SurahListScreenState extends ConsumerState<SurahListScreen> {
                     return InkWell(
                       onTap: () {
                         final startingPage = QuranDbService.getStartingPageForSurahSync(surah.number);
-                        Navigator.push(
+                        AdHelper.maybeShowActionInterstitial(
                           context,
-                          MaterialPageRoute(
-                            builder: (context) => MushafViewScreen(
-                              initialPage: startingPage,
-                              shouldUpdateProgress: false,
-                            ),
-                          ),
+                          actionKey: 'surah_selection',
+                          every: 3,
+                          onContinue: () {
+                            if (!context.mounted) return;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => MushafViewScreen(
+                                  initialPage: startingPage,
+                                  shouldUpdateProgress: false,
+                                ),
+                              ),
+                            );
+                          },
                         );
                       },
                       borderRadius: BorderRadius.circular(12),

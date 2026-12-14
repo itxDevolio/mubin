@@ -1,4 +1,5 @@
 import 'package:mubin/core/app_colors.dart';
+import '../../../../core/widgets/ad_banner_widget.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:flutter/material.dart';
@@ -81,6 +82,7 @@ class _HadithListScreenState extends ConsumerState<HadithListScreen> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
+      bottomNavigationBar: const SafeArea(child: AdBannerWidget()),
       body: state is HadithLoading
           ? const Center(
         child: CircularProgressIndicator(color: AppColors.primaryTeal),

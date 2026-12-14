@@ -1,4 +1,5 @@
 import 'package:mubin/core/app_colors.dart';
+import 'package:mubin/core/services/ad_helper.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
@@ -404,15 +405,23 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
                           return InkWell(
                             onTap: () {
                               hapticFeedBack();
-                              Navigator.push(
+                              AdHelper.maybeShowActionInterstitial(
                                 context,
-                                MaterialPageRoute(
-                                  builder: (_) => HadithListScreen(
-                                    bookSlug: widget.bookSlug,
-                                    chapterNumber: chapter.chapterNumber,
-                                    chapterName: displayTitle,
-                                  ),
-                                ),
+                                actionKey: 'hadith_chapter_open',
+                                every: 4,
+                                onContinue: () {
+                                  if (!context.mounted) return;
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => HadithListScreen(
+                                        bookSlug: widget.bookSlug,
+                                        chapterNumber: chapter.chapterNumber,
+                                        chapterName: displayTitle,
+                                      ),
+                                    ),
+                                  );
+                                },
                               );
                             },
                             borderRadius: BorderRadius.circular(16),

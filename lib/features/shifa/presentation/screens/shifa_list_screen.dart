@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/app_colors.dart';
+import '../../../../core/services/ad_helper.dart';
 import '../../../../core/services/settings_controller.dart';
 import '../controller/shifa_notifier.dart';
 import '../../domain/entities/shifa_entity.dart';
@@ -241,14 +242,22 @@ class ShifaTile extends StatelessWidget {
               : const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
         ),
         onTap: () {
-          Navigator.push(
+          AdHelper.maybeShowActionInterstitial(
             context,
-            MaterialPageRoute(
-              builder: (context) => ShifaDetailScreen(
-                duas: duas,
-                initialIndex: index,
-              ),
-            ),
+            actionKey: 'shifa_item_open',
+            every: 4,
+            onContinue: () {
+              if (!context.mounted) return;
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ShifaDetailScreen(
+                    duas: duas,
+                    initialIndex: index,
+                  ),
+                ),
+              );
+            },
           );
         },
       ),

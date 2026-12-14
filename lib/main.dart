@@ -118,6 +118,7 @@ class _MubinAppState extends ConsumerState<MubinApp>
     with WidgetsBindingObserver {
   bool _isInitialized = false;
   bool _wasBackgrounded = false;
+  DateTime? _backgroundedAt;
 
   @override
   void initState() {
@@ -137,9 +138,16 @@ class _MubinAppState extends ConsumerState<MubinApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
       _wasBackgrounded = true;
+      _backgroundedAt = DateTime.now();
     } else if (state == AppLifecycleState.resumed && _wasBackgrounded) {
       _wasBackgrounded = false;
-      unawaited(AdHelper.maybeShowAppOpenAd(context));
+      final backgroundedAt = _backgroundedAt;
+      _backgroundedAt = null;
+      if (backgroundedAt != null &&
+          DateTime.now().difference(backgroundedAt) >=
+              const Duration(seconds: 30)) {
+        unawaited(AdHelper.maybeShowAppOpenAd(context));
+      }
     }
   }
 

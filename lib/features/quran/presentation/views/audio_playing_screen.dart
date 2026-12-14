@@ -623,39 +623,31 @@ class AudioPlayingScreen extends ConsumerWidget {
                         
                         // Download button (if surah is not downloaded)
                         if (surahNumber != null && !isDownloaded && downloadStatus != DownloadStatus.downloading)
-                          Builder(
-                            builder: (context) {
-                              final isProtected = ref.read(quranAudioPlayerControllerProvider.notifier).isAdProtectedSurah(surahNumber);
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 16.0),
-                                child: ElevatedButton.icon(
-                                  onPressed: () {
-                                    hapticFeedBack();
-                                    if (isProtected) {
-                                      _loadAndShowAd(context, () {
-                                        ref
-                                            .read(quranAudioPlayerControllerProvider.notifier)
-                                            .downloadSurah(surahNumber);
-                                      });
-                                    } else {
-                                      ref
-                                          .read(quranAudioPlayerControllerProvider.notifier)
-                                          .downloadSurah(surahNumber);
-                                    }
-                                  },
-                                  icon: const Icon(Icons.download_rounded),
-                                  label: const Text("Download for Offline"),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primaryTeal,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 24,
-                                      vertical: 12,
-                                    ),
-                                  ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 16.0),
+                            child: ElevatedButton.icon(
+                              onPressed: () {
+                                hapticFeedBack();
+                                AdHelper.maybeShowActionInterstitial(
+                                  context,
+                                  actionKey: 'surah_download',
+                                  every: 3,
+                                  onContinue: () => ref
+                                      .read(quranAudioPlayerControllerProvider.notifier)
+                                      .downloadSurah(surahNumber),
+                                );
+                              },
+                              icon: const Icon(Icons.download_rounded),
+                              label: const Text("Download for Offline"),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primaryTeal,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 12,
                                 ),
-                              );
-                            },
+                              ),
+                            ),
                           ),
                         
                         // Cancel download button
@@ -996,9 +988,6 @@ class AudioPlayingScreen extends ConsumerWidget {
     );
   }
 
-  void _loadAndShowAd(BuildContext context, VoidCallback onRewarded) {
-    AdHelper.showRewardedDownloadPrompt(context, onRewarded: onRewarded);
-  }
 }
 
 class _SleepTimerSheet extends StatefulWidget {

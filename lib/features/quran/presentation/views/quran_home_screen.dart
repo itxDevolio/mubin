@@ -1,4 +1,5 @@
 import 'package:mubin/core/app_colors.dart';
+import 'package:mubin/core/services/ad_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_islamic_icons/flutter_islamic_icons.dart';
@@ -82,15 +83,23 @@ class QuranHomeScreen extends ConsumerWidget {
                   isUrdu: isUrdu,
                   isPashto: isPashto,
                   onTap: () {
-                    Navigator.push(
+                    AdHelper.maybeShowActionInterstitial(
                       context,
-                      MaterialPageRoute(
-                        builder: (context) => MushafViewScreen(
-                          initialPage: progress.lastReadPage,
-                          highlightVerseId: progress.lastReadVerseId,
-                          isBookmarkHighlight: false,
-                        ),
-                      ),
+                      actionKey: 'quran_completion',
+                      every: 4,
+                      onContinue: () {
+                        if (!context.mounted) return;
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => MushafViewScreen(
+                              initialPage: progress.lastReadPage,
+                              highlightVerseId: progress.lastReadVerseId,
+                              isBookmarkHighlight: false,
+                            ),
+                          ),
+                        );
+                      },
                     );
                   },
                 ),

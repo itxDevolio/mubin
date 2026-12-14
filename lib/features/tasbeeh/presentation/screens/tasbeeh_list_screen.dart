@@ -1,4 +1,5 @@
 import 'package:mubin/core/app_colors.dart';
+import '../../../../core/services/ad_helper.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:flutter/material.dart';
@@ -189,14 +190,22 @@ class TasbeehListScreen extends ConsumerWidget {
               borderRadius: BorderRadius.circular(16),
               onTap: () {
                 hapticFeedBack();
-                Navigator.push(
+                AdHelper.maybeShowActionInterstitial(
                   context,
-                  MaterialPageRoute(
-                    builder: (_) => TasbeehScreen(
-                      dhikrId: item['id']!,
-                      dhikrTitle: item['titleAr']!,
-                    ),
-                  ),
+                  actionKey: 'tasbeeh_counter_open',
+                  every: 4,
+                  onContinue: () {
+                    if (!context.mounted) return;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => TasbeehScreen(
+                          dhikrId: item['id']!,
+                          dhikrTitle: item['titleAr']!,
+                        ),
+                      ),
+                    );
+                  },
                 );
               },
               child: Padding(
