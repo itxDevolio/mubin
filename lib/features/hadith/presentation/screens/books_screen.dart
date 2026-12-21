@@ -27,7 +27,7 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final settings = ref.read(settingsControllerProvider);
       final box = Hive.box(DbConstants.appBox);

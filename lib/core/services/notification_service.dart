@@ -24,7 +24,13 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
+  Future<void>? _initialization;
+
   Future<void> init() async {
+    await (_initialization ??= _initialize());
+  }
+
+  Future<void> _initialize() async {
     tzdata.initializeTimeZones();
 
     // ✅ Using ic_launcher for better compatibility across devices as small icon
@@ -107,6 +113,8 @@ class NotificationService {
   }
 
   Future<void> scheduleAllNotifications() async {
+    await init();
+
     final box = Hive.box(DbConstants.appBox);
     final bool enabled = box.get('notificationsEnabled', defaultValue: false);
 
@@ -115,11 +123,12 @@ class NotificationService {
 
     if (!enabled) return;
 
-    // Request necessary permissions for scheduling notifications
-    final status = await Permission.notification.status;
+    // Request permission if needed, then stop if Android still blocks notifications.
+    var status = await Permission.notification.status;
     if (status.isDenied || status.isLimited) {
-      await Permission.notification.request();
+      status = await Permission.notification.request();
     }
+    if (!status.isGranted) return;
 
     // Request necessary permissions for scheduling exact alarms (Android 12+)
     if (await Permission.scheduleExactAlarm.isDenied) {
