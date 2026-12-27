@@ -143,9 +143,7 @@ class _MubinAppState extends ConsumerState<MubinApp>
       _wasBackgrounded = false;
       final backgroundedAt = _backgroundedAt;
       _backgroundedAt = null;
-      if (backgroundedAt != null &&
-          DateTime.now().difference(backgroundedAt) >=
-              const Duration(seconds: 30)) {
+      if (backgroundedAt != null) {
         unawaited(AdHelper.maybeShowAppOpenAd(context));
       }
     }

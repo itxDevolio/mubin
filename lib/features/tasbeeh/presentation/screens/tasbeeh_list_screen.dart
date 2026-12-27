@@ -190,22 +190,14 @@ class TasbeehListScreen extends ConsumerWidget {
               borderRadius: BorderRadius.circular(16),
               onTap: () {
                 hapticFeedBack();
-                AdHelper.maybeShowActionInterstitial(
+                Navigator.push(
                   context,
-                  actionKey: 'tasbeeh_counter_open',
-                  every: 4,
-                  onContinue: () {
-                    if (!context.mounted) return;
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => TasbeehScreen(
-                          dhikrId: item['id']!,
-                          dhikrTitle: item['titleAr']!,
-                        ),
-                      ),
-                    );
-                  },
+                  MaterialPageRoute(
+                    builder: (_) => TasbeehScreen(
+                      dhikrId: item['id']!,
+                      dhikrTitle: item['titleAr']!,
+                    ),
+                  ),
                 );
               },
               child: Padding(

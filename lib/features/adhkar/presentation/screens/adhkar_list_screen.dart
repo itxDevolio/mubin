@@ -24,11 +24,27 @@ class AdhkarListScreen extends ConsumerStatefulWidget {
 class _AdhkarListScreenState extends ConsumerState<AdhkarListScreen> {
   late PageController _pageController;
   int _currentIndex = 0;
+  bool _allowPop = false;
+  bool _exitStarted = false;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
+  }
+
+  void _exitSession() {
+    if (_exitStarted) return;
+    _exitStarted = true;
+    setState(() => _allowPop = true);
+    AdHelper.maybeShowActionInterstitial(
+      context,
+      actionKey: 'adhkar_session_exit',
+      every: 1,
+      onContinue: () {
+        if (mounted) Navigator.of(context).pop();
+      },
+    );
   }
 
   @override
@@ -40,8 +56,13 @@ class _AdhkarListScreenState extends ConsumerState<AdhkarListScreen> {
     final bool isRtl = isUrdu || isPashto;
     final String fontFamily = isPashto ? 'Amiri' : (isUrdu ? 'NotoNastaliqUrdu' : 'Poppins');
 
-    return Directionality(
-      textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+    return PopScope<Object?>(
+      canPop: _allowPop,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _exitSession();
+      },
+      child: Directionality(
+        textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: PageView.builder(
         controller: _pageController,
         itemCount: widget.dhikrList.length,
@@ -95,7 +116,7 @@ class _AdhkarListScreenState extends ConsumerState<AdhkarListScreen> {
                           ? AppColors.textPrimaryDark
                           : AppColors.textPrimaryLight,
                     ),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: _exitSession,
                   ),
                   actions: [
                     Padding(
@@ -123,20 +144,19 @@ class _AdhkarListScreenState extends ConsumerState<AdhkarListScreen> {
                   if (remaining == 1) {
                     Future.delayed(const Duration(milliseconds: 350), () {
                       if (!mounted) return;
-                      AdHelper.maybeShowActionInterstitial(
-                        context,
-                        actionKey: 'adhkar_completion',
-                        every: 5,
-                        onContinue: () {
-                          if (mounted &&
-                              _currentIndex < widget.dhikrList.length - 1) {
-                            _pageController.nextPage(
-                              duration: const Duration(milliseconds: 300),
-                              curve: Curves.easeInOut,
-                            );
-                          }
-                        },
-                      );
+                      if (_currentIndex == widget.dhikrList.length - 1) {
+                        AdHelper.maybeShowActionInterstitial(
+                          context,
+                          actionKey: 'adhkar_completion',
+                          every: 1,
+                          onContinue: () {},
+                        );
+                      } else {
+                        _pageController.nextPage(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                        );
+                      }
                     });
                   }
                 }
@@ -249,6 +269,7 @@ class _AdhkarListScreenState extends ConsumerState<AdhkarListScreen> {
             ),
           );
         },
+      ),
       ),
     );
   }

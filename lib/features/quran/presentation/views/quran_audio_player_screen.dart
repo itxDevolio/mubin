@@ -215,7 +215,7 @@ class _QuranAudioPlayerScreenState extends ConsumerState<QuranAudioPlayerScreen>
                             AdHelper.maybeShowActionInterstitial(
                               context,
                               actionKey: 'audio_surah_open',
-                              every: 5,
+                              every: 3,
                               onContinue: openPlayer,
                             );
                           }
@@ -317,10 +317,8 @@ class _QuranAudioPlayerScreenState extends ConsumerState<QuranAudioPlayerScreen>
                                     ),
                                     onPressed: () {
                                       hapticFeedBack();
-                                      AdHelper.maybeShowActionInterstitial(
+                                      AdHelper.maybeShowRewardedDownloadAd(
                                         context,
-                                        actionKey: 'surah_download',
-                                        every: 3,
                                         onContinue: () => ref
                                             .read(quranAudioPlayerControllerProvider.notifier)
                                             .downloadSurah(surah.number),

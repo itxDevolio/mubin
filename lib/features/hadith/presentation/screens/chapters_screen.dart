@@ -408,7 +408,7 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
                               AdHelper.maybeShowActionInterstitial(
                                 context,
                                 actionKey: 'hadith_chapter_open',
-                                every: 4,
+                                every: 0,
                                 onContinue: () {
                                   if (!context.mounted) return;
                                   Navigator.push(

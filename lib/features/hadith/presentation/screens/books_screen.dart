@@ -537,7 +537,7 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
                               AdHelper.maybeShowActionInterstitial(
                                 context,
                                 actionKey: 'hadith_open',
-                                every: 5,
+                                every: 0,
                                 onContinue: () {
                                   if (!context.mounted) return;
                                   Navigator.push(
@@ -811,12 +811,21 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
                         return InkWell(
                           onTap: () {
                             hapticFeedBack();
-                            Navigator.push(
+                            AdHelper.maybeShowActionInterstitial(
                               context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    ChaptersScreen(bookSlug: book.slug),
-                              ),
+                              actionKey: 'hadith_book_open',
+                              every: 1,
+                              minimumInterval: const Duration(minutes: 3),
+                              onContinue: () {
+                                if (!context.mounted) return;
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ChaptersScreen(bookSlug: book.slug),
+                                  ),
+                                );
+                              },
                             );
                           },
                           borderRadius: BorderRadius.circular(16),

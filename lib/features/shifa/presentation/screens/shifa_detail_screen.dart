@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/app_colors.dart';
+import '../../../../core/services/ad_helper.dart';
 import '../../../../core/services/settings_controller.dart';
 import '../../domain/entities/shifa_entity.dart';
 
@@ -114,6 +115,14 @@ class _ShifaPageContentState extends State<_ShifaPageContent>
       setState(() {
         _count--;
       });
+      if (_count == 0 && mounted) {
+        AdHelper.maybeShowActionInterstitial(
+          context,
+          actionKey: 'shifa_completion',
+          every: 1,
+          onContinue: () {},
+        );
+      }
     }
   }
 

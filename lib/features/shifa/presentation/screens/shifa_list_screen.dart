@@ -245,7 +245,7 @@ class ShifaTile extends StatelessWidget {
           AdHelper.maybeShowActionInterstitial(
             context,
             actionKey: 'shifa_item_open',
-            every: 4,
+            every: 0,
             onContinue: () {
               if (!context.mounted) return;
               Navigator.push(

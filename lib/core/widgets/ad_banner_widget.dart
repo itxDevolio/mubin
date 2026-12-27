@@ -48,6 +48,7 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
       request: const AdRequest(),
       size: size,
       listener: BannerAdListener(
+        onAdImpression: (ad) => AdHelper.recordBannerImpression(),
         onAdLoaded: (ad) {
           if (!mounted || !identical(_bannerAd, ad)) return;
           setState(() => _isLoaded = true);

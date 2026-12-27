@@ -628,10 +628,8 @@ class AudioPlayingScreen extends ConsumerWidget {
                             child: ElevatedButton.icon(
                               onPressed: () {
                                 hapticFeedBack();
-                                AdHelper.maybeShowActionInterstitial(
+                                AdHelper.maybeShowRewardedDownloadAd(
                                   context,
-                                  actionKey: 'surah_download',
-                                  every: 3,
                                   onContinue: () => ref
                                       .read(quranAudioPlayerControllerProvider.notifier)
                                       .downloadSurah(surahNumber),

@@ -220,7 +220,7 @@ class _JuzListScreenState extends ConsumerState<JuzListScreen> {
                               AdHelper.maybeShowActionInterstitial(
                                 context,
                                 actionKey: 'juz_selection',
-                                every: 3,
+                                every: 5,
                                 onContinue: () {
                                   if (!context.mounted) return;
                                   Navigator.push(

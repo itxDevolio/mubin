@@ -1,4 +1,5 @@
 import 'package:mubin/core/app_colors.dart';
+import '../../../../core/widgets/ad_banner_widget.dart';
 import 'package:mubin/core/services/haptic_feedback.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:flutter/material.dart';
@@ -67,6 +68,7 @@ class TasbeehScreen extends ConsumerWidget {
           ),
         ],
       ),
+      bottomNavigationBar: const SafeArea(child: AdBannerWidget()),
       body: LayoutBuilder(
         builder: (context, constraints) {
           return GestureDetector(

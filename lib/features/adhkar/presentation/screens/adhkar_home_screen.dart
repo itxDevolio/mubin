@@ -114,7 +114,7 @@ class AdhkarHomeScreen extends ConsumerWidget {
         AdHelper.maybeShowActionInterstitial(
           context,
           actionKey: 'tasbeeh_list_open',
-          every: 4,
+          every: 0,
           onContinue: () {
             if (!context.mounted) return;
             Navigator.push(
@@ -245,7 +245,7 @@ class AdhkarHomeScreen extends ConsumerWidget {
         AdHelper.maybeShowActionInterstitial(
           context,
           actionKey: 'adhkar_session_start',
-          every: 4,
+          every: 1,
           onContinue: () {
             if (!context.mounted) return;
             Navigator.push(

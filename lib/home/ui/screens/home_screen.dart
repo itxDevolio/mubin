@@ -187,6 +187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     _openFeature(
                                       (context) => BooksScreen(),
                                       adActionKey: 'hadith_feature_open',
+                                      adEvery: 0,
                                     );
                                   },
                                 ),
@@ -202,6 +203,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     _openFeature(
                                       (context) => AdhkarHomeScreen(),
                                       adActionKey: 'adhkar_feature_open',
+                                      adEvery: 0,
                                     );
                                   },
                                 ),
@@ -226,6 +228,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     _openFeature(
                                       (context) => const ShifaListScreen(),
                                       adActionKey: 'shifa_feature_open',
+                                      adEvery: 1,
                                     );
                                   },
                                 ),
@@ -241,6 +244,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     _openFeature(
                                       (context) => const QiblaPage(),
                                       adActionKey: 'qibla_feature_open',
+                                      adEvery: 1,
                                     );
                                   },
                                 ),
@@ -257,6 +261,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     _openFeature(
                                       (context) => const DuaListScreen(),
                                       adActionKey: 'dua_feature_open',
+                                      adEvery: 0,
                                     );
                                   },
                                 ),
@@ -293,7 +298,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                         _openFeature(
                                           (context) => const JanazaGuideScreen(),
                                           adActionKey: 'guide_feature_open',
-                                          adEvery: 5,
+                                          adEvery: 1,
                                         );
                                       },
                                     ),
@@ -316,7 +321,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                         _openFeature(
                                           (context) => const IstikharaGuideScreen(),
                                           adActionKey: 'guide_feature_open',
-                                          adEvery: 5,
+                                          adEvery: 1,
                                         );
                                       },
                                     ),

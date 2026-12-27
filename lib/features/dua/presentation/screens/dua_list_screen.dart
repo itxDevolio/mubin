@@ -251,7 +251,8 @@ class DuaTile extends StatelessWidget {
           AdHelper.maybeShowActionInterstitial(
             context,
             actionKey: 'dua_open',
-            every: 5,
+            every: 1,
+            maxImpressionsPerDay: 2,
             onContinue: () {
               if (!context.mounted) return;
               Navigator.push(

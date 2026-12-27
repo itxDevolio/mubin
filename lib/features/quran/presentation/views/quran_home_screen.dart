@@ -86,7 +86,7 @@ class QuranHomeScreen extends ConsumerWidget {
                     AdHelper.maybeShowActionInterstitial(
                       context,
                       actionKey: 'quran_completion',
-                      every: 4,
+                      every: 0,
                       onContinue: () {
                         if (!context.mounted) return;
                         Navigator.push(

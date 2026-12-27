@@ -1,4 +1,5 @@
 import 'package:mubin/core/app_colors.dart';
+import '../../../../core/services/ad_helper.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
 import 'package:mubin/core/services/settings_controller.dart';
 import 'package:flutter/material.dart';
@@ -132,16 +133,24 @@ class BookmarkListScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(16),
                   child: InkWell(
                     onTap: () {
-                      Navigator.push(
+                      AdHelper.maybeShowActionInterstitial(
                         context,
-                        MaterialPageRoute(
-                          builder: (context) => MushafViewScreen(
-                            initialPage: verse.pageNumber,
-                            highlightVerseId: verse.id,
-                            isBookmarkHighlight: true,
-                            shouldUpdateProgress: false,
-                          ),
-                        ),
+                        actionKey: 'bookmark_open',
+                        every: 5,
+                        onContinue: () {
+                          if (!context.mounted) return;
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => MushafViewScreen(
+                                initialPage: verse.pageNumber,
+                                highlightVerseId: verse.id,
+                                isBookmarkHighlight: true,
+                                shouldUpdateProgress: false,
+                              ),
+                            ),
+                          );
+                        },
                       );
                     },
                     borderRadius: BorderRadius.circular(16),
