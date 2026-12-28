@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,21 +40,36 @@ class MushafViewScreen extends ConsumerStatefulWidget {
 class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
   late PageController _pageController;
   late int _currentPage;
-  final int _totalPages = 548; // 16-line IndoPak Mushaf total pages
+  final int _totalPages = 608; // Total pages in the bundled IndoPak Mushaf database
   int? _selectedSurah;
   int? _selectedAyah;
   bool _isLoadingPage = false;
+  String? _initialPageError;
 
   final Map<int, List<QuranLine>> _pageLinesCache = {};
+  final Map<int, Object> _pageLoadErrors = {};
+  final Set<int> _loadingPages = {};
+  final Map<String, TapGestureRecognizer> _wordTapRecognizers = {};
+  final Map<String, Timer> _wordLongPressTimers = {};
 
-  void _loadPage(int pageNumber) async {
-    if (_pageLinesCache.containsKey(pageNumber)) return;
-    final lines = await QuranDbService().getPageLines(pageNumber);
-    if (mounted) {
+  Future<void> _loadPage(int pageNumber) async {
+    if (_pageLinesCache.containsKey(pageNumber) ||
+        !_loadingPages.add(pageNumber)) {
+      return;
+    }
+    try {
+      final lines = await QuranDbService().getPageLines(pageNumber);
+      if (!mounted) return;
       _pageLinesCache[pageNumber] = lines;
-      if (pageNumber == _currentPage) {
-        setState(() {});
+      _pageLoadErrors.remove(pageNumber);
+      if (pageNumber == _currentPage) setState(() {});
+    } catch (error, stackTrace) {
+      debugPrint('Failed to load Mushaf page $pageNumber: $error\n$stackTrace');
+      if (mounted) {
+        setState(() => _pageLoadErrors[pageNumber] = error);
       }
+    } finally {
+      _loadingPages.remove(pageNumber);
     }
   }
 
@@ -66,7 +82,6 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
       _pageController = PageController(initialPage: _currentPage - 1);
       _loadPage(_currentPage);
       _prefetchAdjacentPages(_currentPage);
-      _preloadAllPagesInBackground();
       _initScreen();
     } else {
       _currentPage = 1;
@@ -77,42 +92,41 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
   }
 
   Future<void> _resolveInitialPage() async {
-    int page = 1;
-    if (widget.highlightVerseId != null) {
-      int sNum = widget.highlightVerseId! ~/ 1000;
-      int vNum = widget.highlightVerseId! % 1000;
-      page = await QuranDbService().getPageForVerse(sNum, vNum);
-    } else if (widget.surahNumber != null) {
-      page =
-      await QuranDbService().getStartingPageForSurah(widget.surahNumber!);
-    }
+    try {
+      var page = 1;
+      if (widget.highlightVerseId != null) {
+        final surah = widget.highlightVerseId! ~/ 1000;
+        final ayah = widget.highlightVerseId! % 1000;
+        page = await QuranDbService().getPageForVerse(surah, ayah);
+      } else if (widget.surahNumber != null) {
+        page = await QuranDbService().getStartingPageForSurah(widget.surahNumber!);
+      }
 
-    if (mounted) {
+      if (!mounted) return;
       setState(() {
         _currentPage = page.clamp(1, _totalPages);
         _pageController.jumpToPage(_currentPage - 1);
         _isLoadingPage = false;
+        _initialPageError = null;
       });
       _loadPage(_currentPage);
       _prefetchAdjacentPages(_currentPage);
-      _preloadAllPagesInBackground();
       _initScreen();
-    }
-  }
-
-  void _prefetchAdjacentPages(int pageNum) {
-    for (int p = pageNum - 2; p <= pageNum + 2; p++) {
-      if (p >= 1 && p <= _totalPages && !_pageLinesCache.containsKey(p)) {
-        _loadPage(p);
+    } catch (error, stackTrace) {
+      debugPrint('Failed to resolve initial Mushaf page: $error\n$stackTrace');
+      if (mounted) {
+        setState(() {
+          _isLoadingPage = false;
+          _initialPageError = error.toString();
+        });
       }
     }
   }
 
-  Future<void> _preloadAllPagesInBackground() async {
-    for (int p = 1; p <= _totalPages; p++) {
-      if (!_pageLinesCache.containsKey(p)) {
-        final lines = await QuranDbService().getPageLines(p);
-        _pageLinesCache[p] = lines;
+  void _prefetchAdjacentPages(int pageNum) {
+    for (int p = pageNum - 1; p <= pageNum + 1; p++) {
+      if (p >= 1 && p <= _totalPages && !_pageLinesCache.containsKey(p)) {
+        _loadPage(p);
       }
     }
   }
@@ -130,51 +144,83 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
   void dispose() {
     WakelockPlus.disable();
     _pageController.dispose();
+    for (final timer in _wordLongPressTimers.values) {
+      timer.cancel();
+    }
+    for (final recognizer in _wordTapRecognizers.values) {
+      recognizer.dispose();
+    }
     super.dispose();
   }
 
-  String fixLamAlif(String text) {
+  String _shapeLamAlefLigatures(String text) {
     if (text.isEmpty) return text;
-    // Regex matching Lam (U+0644) + optional harakat/diacritics + Alef variants
-    final regExp = RegExp(
+
+    final lamAlef = RegExp(
       r'\u0644([\u0610-\u061A\u064B-\u065F\u0670]*)([\u0627\u0622\u0623\u0625])',
     );
-    return text.replaceAllMapped(regExp, (match) {
-      final harakat = match.group(1) ?? '';
-      final alefChar = match.group(2) ?? '\u0627';
-      String ligature = '\uFEFB'; // Lam-Alif
-      if (alefChar == '\u0622') {
-        ligature = '\uFEF5';
-      } else if (alefChar == '\u0623') {
-        ligature = '\uFEF7';
-      } else if (alefChar == '\u0625') {
-        ligature = '\uFEF9';
-      }
-      return '$ligature$harakat';
+    const nonConnectingPreviousLetters =
+        '\u0621\u0622\u0623\u0625\u0627\u0629\u062f\u0630\u0631\u0632\u0648\u0649\u0671\u0624';
+
+    return text.replaceAllMapped(lamAlef, (match) {
+      final marks = match.group(1) ?? '';
+      final alef = match.group(2)!;
+      final beforeLam = match.start == 0 ? '' : text.substring(0, match.start);
+      final previousBase = beforeLam.replaceAll(
+        RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670]+$'),
+        '',
+      );
+      final previousRune = previousBase.isEmpty
+          ? null
+          : previousBase.runes.last;
+      final connectsFromPrevious = previousRune != null &&
+          !nonConnectingPreviousLetters.contains(String.fromCharCode(previousRune));
+
+      final forms = switch (alef) {
+        '\u0622' => connectsFromPrevious ? '\uFEF6' : '\uFEF5',
+        '\u0623' => connectsFromPrevious ? '\uFEF8' : '\uFEF7',
+        '\u0625' => connectsFromPrevious ? '\uFEFA' : '\uFEF9',
+        _ => connectsFromPrevious ? '\uFEFC' : '\uFEFB',
+      };
+
+      // This changes only the displayed glyph form; the stored Quran text/order stays intact.
+      return '$forms$marks';
     });
   }
 
-  List<InlineSpan> _buildWordSpans(String rawText,
-      TextStyle baseStyle,
-      VoidCallback onTap,
-      VoidCallback onLongPress,) {
-    final cleaned = fixLamAlif(rawText);
-    return [
-      WidgetSpan(
-        alignment: PlaceholderAlignment.middle,
-        child: GestureDetector(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 1.0),
-            child: Text(
-              cleaned,
-              style: baseStyle,
-            ),
-          ),
-        ),
-      ),
-    ];
+  TextSpan _buildWordSpan(
+    String rawText,
+    TextStyle style,
+    String key,
+    VoidCallback onTap,
+    VoidCallback onLongPress,
+  ) {
+    final recognizer = _wordTapRecognizers.putIfAbsent(
+      key,
+      () => TapGestureRecognizer(),
+    )
+      ..onTapDown = (_) {
+        _wordLongPressTimers.remove(key)?.cancel();
+        _wordLongPressTimers[key] = Timer(
+          const Duration(milliseconds: 500),
+          onLongPress,
+        );
+      }
+      ..onTapCancel = () {
+        _wordLongPressTimers.remove(key)?.cancel();
+      }
+      ..onTap = () {
+        final longPressTimer = _wordLongPressTimers.remove(key);
+        if (longPressTimer?.isActive ?? false) {
+          longPressTimer!.cancel();
+          onTap();
+        }
+      };
+    return TextSpan(
+      text: '${_shapeLamAlefLigatures(rawText)}\u200A',
+      style: style,
+      recognizer: recognizer,
+    );
   }
 
   Future<void> _onWordLongPressed(int surah,
@@ -259,13 +305,31 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
         .of(context)
         .brightness == Brightness.dark;
 
-    if (_isLoadingPage) {
+    if (_isLoadingPage || _initialPageError != null) {
       return Scaffold(
         backgroundColor: isDark
             ? const Color(0xFF121212)
             : const Color(0xFFFAF6EE),
-        body: const Center(
-          child: CircularProgressIndicator(color: AppColors.primaryTeal),
+        body: Center(
+          child: _isLoadingPage
+              ? const CircularProgressIndicator(color: AppColors.primaryTeal)
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Mushaf page load nahi ho saka.'),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () {
+                        setState(() {
+                          _isLoadingPage = true;
+                          _initialPageError = null;
+                        });
+                        _resolveInitialPage();
+                      },
+                      child: const Text('Dobara koshish karein'),
+                    ),
+                  ],
+                ),
         ),
       );
     }
@@ -302,7 +366,6 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
         child: PageView.builder(
           controller: _pageController,
           itemCount: _totalPages,
-          allowImplicitScrolling: true, // Keeps adjacent pages rendered in memory for zero lag
           reverse: true, // Always traditional Right-to-Left Mushaf reading direction regardless of language
           onPageChanged: (idx) {
             final newPage = idx + 1;
@@ -322,6 +385,19 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
             final pageNumber = index + 1;
             final lines = _pageLinesCache[pageNumber];
             if (lines == null) {
+              final loadError = _pageLoadErrors[pageNumber];
+              if (loadError != null) {
+                return Center(
+                  child: TextButton.icon(
+                    onPressed: () {
+                      setState(() => _pageLoadErrors.remove(pageNumber));
+                      _loadPage(pageNumber);
+                    },
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Page load nahi hua — dobara try karein'),
+                  ),
+                );
+              }
               _loadPage(pageNumber);
               return const Center(
                 child: SizedBox(
@@ -630,7 +706,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            fixLamAlif(line.text),
+            _shapeLamAlefLigatures(line.text),
             style: TextStyle(
               fontFamily: 'IndoPakFont',
               fontSize: textFontSize,
@@ -644,7 +720,7 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
       );
     }
 
-    final textSpans = line.words.expand((word) {
+    final textSpans = line.words.map((word) {
       final wordSurah =
           int.tryParse((word['surah'] ?? 1).toString()) ?? 1;
       final wordAyah =
@@ -675,9 +751,11 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
         backgroundColor: Colors.transparent,
       );
 
-      return _buildWordSpans(
+      final wordKey = '${word['id'] ?? '$wordSurah:$wordAyah:${word['text']}'}';
+      return _buildWordSpan(
         word['text']?.toString() ?? '',
         wordStyle,
+        wordKey,
         () => _onWordTapped(wordSurah, wordAyah, word),
         () => _onWordLongPressed(wordSurah, wordAyah, word),
       );

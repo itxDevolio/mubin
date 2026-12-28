@@ -146,6 +146,13 @@ class HadithRepositoryImpl implements HadithRepository {
           isUrdu ? 'hadithEnglish' : 'hadithUrdu': trimmedQuery,
         });
       }
+      if (rawList.isEmpty && trimmedQuery.contains(RegExp(r'\s'))) {
+        final firstWords = trimmedQuery.split(RegExp(r'\s+')).take(2).join(' ');
+        rawList = await _fetchAllHadithsPages({
+          'apiKey': apiKey,
+          isUrdu ? 'hadithUrdu' : 'hadithEnglish': firstWords,
+        });
+      }
 
       if (rawList.isNotEmpty) {
         await localDataSource.cacheHadiths(cacheKey, rawList);
@@ -203,6 +210,14 @@ class HadithRepositoryImpl implements HadithRepository {
           'apiKey': apiKey,
           'book': bookSlug,
           isUrdu ? 'hadithEnglish' : 'hadithUrdu': trimmedQuery,
+        });
+      }
+      if (rawList.isEmpty && trimmedQuery.contains(RegExp(r'\s'))) {
+        final firstWords = trimmedQuery.split(RegExp(r'\s+')).take(2).join(' ');
+        rawList = await _fetchAllHadithsPages({
+          'apiKey': apiKey,
+          'book': bookSlug,
+          isUrdu ? 'hadithUrdu' : 'hadithEnglish': firstWords,
         });
       }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:mubin/core/app_colors.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
@@ -17,6 +18,28 @@ class SurahListScreen extends ConsumerStatefulWidget {
 }
 
 class _SurahListScreenState extends ConsumerState<SurahListScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    ref.read(surahJuzControllerProvider.notifier).searchSurah('');
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+    ref.read(surahJuzControllerProvider.notifier).searchSurah('');
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(QuranDbService().initDatabases());
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<SettingsState>(settingsControllerProvider, (previous, next) {
@@ -75,9 +98,11 @@ class _SurahListScreenState extends ConsumerState<SurahListScreen> {
               vertical: 12.0,
             ),
             child: TextField(
-              onChanged: (val) => ref
-                  .read(surahJuzControllerProvider.notifier)
-                  .searchSurah(val),
+              controller: _searchController,
+              onChanged: (val) {
+                setState(() => _searchQuery = val);
+                ref.read(surahJuzControllerProvider.notifier).searchSurah(val);
+              },
               textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
               textAlign: isRtl ? TextAlign.right : TextAlign.left,
               cursorColor: AppColors.primaryTeal,
@@ -104,6 +129,12 @@ class _SurahListScreenState extends ConsumerState<SurahListScreen> {
                   color: AppColors.primaryTeal,
                   size: 22,
                 ),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: _clearSearch,
+                      ),
                 filled: true,
                 fillColor: isDark
                     ? AppColors.surfaceDark
@@ -186,7 +217,8 @@ class _SurahListScreenState extends ConsumerState<SurahListScreen> {
 
                     return InkWell(
                       onTap: () {
-                        final startingPage = QuranDbService.getStartingPageForSurahSync(surah.number);
+                        final cachedStartingPage =
+                            QuranDbService.getCachedStartingPageForSurah(surah.number);
                         AdHelper.maybeShowActionInterstitial(
                           context,
                           actionKey: 'surah_selection',
@@ -197,11 +229,16 @@ class _SurahListScreenState extends ConsumerState<SurahListScreen> {
                               context,
                               MaterialPageRoute(
                                 builder: (context) => MushafViewScreen(
-                                  initialPage: startingPage,
+                                  initialPage: cachedStartingPage,
+                                  surahNumber: cachedStartingPage == null
+                                      ? surah.number
+                                      : null,
                                   shouldUpdateProgress: false,
                                 ),
                               ),
-                            );
+                            ).then((_) {
+                              if (mounted) _clearSearch();
+                            });
                           },
                         );
                       },

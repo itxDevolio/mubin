@@ -8,11 +8,32 @@ import '../controller/shifa_notifier.dart';
 import '../../domain/entities/shifa_entity.dart';
 import 'shifa_detail_screen.dart';
 
-class ShifaListScreen extends ConsumerWidget {
+class ShifaListScreen extends ConsumerStatefulWidget {
   const ShifaListScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ShifaListScreen> createState() => _ShifaListScreenState();
+}
+
+class _ShifaListScreenState extends ConsumerState<ShifaListScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    ref.read(shifaProvider.notifier).searchDuas('');
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+    ref.read(shifaProvider.notifier).searchDuas('');
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(shifaProvider);
     final settings = ref.watch(settingsControllerProvider);
     final isUrdu = settings.language == 'ur';
@@ -41,6 +62,11 @@ class ShifaListScreen extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: TextField(
+              controller: _searchController,
+              onChanged: (value) {
+                setState(() => _searchQuery = value);
+                ref.read(shifaProvider.notifier).searchDuas(value);
+              },
               textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
               textAlign: isRtl ? TextAlign.right : TextAlign.left,
               decoration: InputDecoration(
@@ -56,6 +82,12 @@ class ShifaListScreen extends ConsumerWidget {
                   Icons.search,
                   color: AppColors.primaryTeal.withValues(alpha: 0.7),
                 ),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: _clearSearch,
+                      ),
                 filled: true,
                 fillColor: isDark ? Colors.black26 : Colors.white,
                 border: OutlineInputBorder(
@@ -86,9 +118,6 @@ class ShifaListScreen extends ConsumerWidget {
                   vertical: 0,
                 ),
               ),
-              onChanged: (value) {
-                ref.read(shifaProvider.notifier).searchDuas(value);
-              },
             ),
           ),
         ),
@@ -107,6 +136,7 @@ class ShifaListScreen extends ConsumerWidget {
             isUrdu: isUrdu,
             isPashto: isPashto,
             fontFamily: fontFamily,
+            onSearchComplete: _clearSearch,
           ),
         },
       ),
@@ -120,6 +150,7 @@ class _ShifaListView extends StatelessWidget {
   final bool isUrdu;
   final bool isPashto;
   final String fontFamily;
+  final VoidCallback onSearchComplete;
 
   const _ShifaListView({
     required this.duas,
@@ -127,6 +158,7 @@ class _ShifaListView extends StatelessWidget {
     required this.isUrdu,
     required this.isPashto,
     required this.fontFamily,
+    required this.onSearchComplete,
   });
 
   @override
@@ -171,6 +203,7 @@ class _ShifaListView extends StatelessWidget {
           isUrdu: isUrdu,
           isPashto: isPashto,
           fontFamily: fontFamily,
+          onSearchComplete: onSearchComplete,
         );
       },
     );
@@ -185,6 +218,7 @@ class ShifaTile extends StatelessWidget {
   final bool isUrdu;
   final bool isPashto;
   final String fontFamily;
+  final VoidCallback onSearchComplete;
 
   const ShifaTile({
     super.key,
@@ -195,6 +229,7 @@ class ShifaTile extends StatelessWidget {
     required this.isUrdu,
     required this.isPashto,
     required this.fontFamily,
+    required this.onSearchComplete,
   });
 
   @override
@@ -256,7 +291,7 @@ class ShifaTile extends StatelessWidget {
                     initialIndex: index,
                   ),
                 ),
-              );
+              ).then((_) => onSearchComplete());
             },
           );
         },

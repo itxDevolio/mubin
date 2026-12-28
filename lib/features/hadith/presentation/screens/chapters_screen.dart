@@ -23,6 +23,11 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = "";
 
+  void _clearSearch() {
+    _searchController.clear();
+    if (mounted) setState(() => _searchQuery = '');
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -232,7 +237,7 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
                                     builder: (_) =>
                                         HadithDetailScreen(hadith: hadith),
                                   ),
-                                );
+                                ).then((_) => _clearSearch());
                               },
                               borderRadius: BorderRadius.circular(16),
                               child: Container(

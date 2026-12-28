@@ -1,6 +1,7 @@
 import '../../domain/entities/shifa_entity.dart';
 import '../../domain/repositories/shifa_repository.dart';
 import '../models/shifa_constants.dart';
+import '../../../../core/utils/search_text.dart';
 
 class ShifaRepositoryImpl implements ShifaRepository {
   @override
@@ -23,15 +24,19 @@ class ShifaRepositoryImpl implements ShifaRepository {
 
   @override
   List<ShifaEntity> searchDuas(String query) {
-    if (query.isEmpty) return ShifaConstants.allDuas;
-    final lowerQuery = query.toLowerCase();
-    return ShifaConstants.allDuas.where((dua) {
-      return dua.titleEn.toLowerCase().contains(lowerQuery) ||
-          dua.titleUr.contains(query) ||
-          dua.titlePs.contains(query) ||
-          dua.translationEn.toLowerCase().contains(lowerQuery) ||
-          dua.translationUr.contains(query) ||
-          dua.translationPs.contains(query);
-    }).toList();
+    if (query.trim().isEmpty) return ShifaConstants.allDuas;
+    return ShifaConstants.allDuas.where((dua) => SearchText.matches(query, [
+      dua.titleEn,
+      dua.titleUr,
+      dua.titlePs,
+      dua.arabic,
+      dua.translationEn,
+      dua.translationUr,
+      dua.translationPs,
+      dua.instructionEn,
+      dua.instructionUr,
+      dua.instructionPs,
+      dua.reference,
+    ])).toList();
   }
 }

@@ -1,7 +1,7 @@
 import 'package:mubin/core/app_colors.dart';
 import 'package:mubin/core/utils/quran_utils.dart';
+import 'package:mubin/core/utils/search_text.dart';
 import 'package:mubin/core/services/settings_controller.dart';
-import '../../../../services/quran_db_service.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
 import '../../../../core/services/ad_helper.dart';
@@ -16,7 +16,19 @@ class JuzListScreen extends ConsumerStatefulWidget {
 }
 
 class _JuzListScreenState extends ConsumerState<JuzListScreen> {
+  final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,11 +40,13 @@ class _JuzListScreenState extends ConsumerState<JuzListScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final filteredJuz = List.generate(30, (i) => i + 1).where((j) {
-      final name = isRtl
-          ? QuranUtils.juzNamesArabic[j - 1]
-          : QuranUtils.juzNamesEnglish[j - 1];
-      return name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          j.toString() == _searchQuery;
+      return SearchText.matches(_searchQuery, [
+        QuranUtils.juzNamesEnglish[j - 1],
+        QuranUtils.juzNamesArabic[j - 1],
+        'juz $j',
+        'para $j',
+        j.toString(),
+      ]);
     }).toList();
 
     return Scaffold(
@@ -77,6 +91,7 @@ class _JuzListScreenState extends ConsumerState<JuzListScreen> {
               vertical: 12.0,
             ),
             child: TextField(
+              controller: _searchController,
               onChanged: (val) => setState(() => _searchQuery = val),
               textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
               textAlign: isRtl ? TextAlign.right : TextAlign.left,
@@ -104,6 +119,12 @@ class _JuzListScreenState extends ConsumerState<JuzListScreen> {
                   color: AppColors.primaryTeal,
                   size: 22,
                 ),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: _clearSearch,
+                      ),
                 filled: true,
                 fillColor: isDark
                     ? AppColors.surfaceDark
@@ -231,7 +252,9 @@ class _JuzListScreenState extends ConsumerState<JuzListScreen> {
                                         shouldUpdateProgress: false,
                                       ),
                                     ),
-                                  );
+                                  ).then((_) {
+                                    if (mounted) _clearSearch();
+                                  });
                                 },
                               );
                             },

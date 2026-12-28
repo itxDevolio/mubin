@@ -31,47 +31,47 @@ class QuranDbService {
 
   Database? _pagesDb;
   Database? _wordsDb;
+  Future<void>? _databaseInitialization;
   final Map<int, List<QuranLine>> _pageLinesCache = {};
   static final Map<int, int> _surahPageCache = {};
 
-  static const Map<int, int> hardcodedSurahPages = {
-    1: 1, 2: 2, 3: 50, 4: 77, 5: 106, 6: 128, 7: 151, 8: 177, 9: 187, 10: 208,
-    11: 221, 12: 235, 13: 249, 14: 255, 15: 262, 16: 267, 17: 282, 18: 293, 19: 305, 20: 312,
-    21: 322, 22: 332, 23: 342, 24: 350, 25: 359, 26: 367, 27: 377, 28: 385, 29: 396, 30: 404,
-    31: 411, 32: 415, 33: 418, 34: 428, 35: 434, 36: 440, 37: 446, 38: 453, 39: 458, 40: 467,
-    41: 477, 42: 483, 43: 489, 44: 496, 45: 499, 46: 502, 47: 507, 48: 511, 49: 515, 50: 518,
-    51: 520, 52: 523, 53: 526, 54: 528, 55: 531, 56: 534, 57: 537, 58: 540, 59: 543, 60: 546,
-    61: 548, 62: 550, 63: 551, 64: 553, 65: 555, 66: 557, 67: 559, 68: 561, 69: 563, 70: 565,
-    71: 567, 72: 569, 73: 571, 74: 573, 75: 575, 76: 577, 77: 579, 78: 582, 79: 584, 80: 586,
-    81: 587, 82: 588, 83: 589, 84: 591, 85: 592, 86: 593, 87: 594, 88: 595, 89: 596, 90: 597,
-    91: 598, 92: 599, 93: 600, 94: 600, 95: 601, 96: 601, 97: 602, 98: 602, 99: 603, 100: 603,
-    101: 604, 102: 604, 103: 605, 104: 605, 105: 605, 106: 606, 107: 606, 108: 606, 109: 607, 110: 607,
-    111: 607, 112: 608, 113: 608, 114: 608
-  };
-
-  static int getStartingPageForSurahSync(int surahNumber) {
-    return _surahPageCache[surahNumber] ?? hardcodedSurahPages[surahNumber] ?? 1;
-  }
+  static int? getCachedStartingPageForSurah(int surahNumber) =>
+      _surahPageCache[surahNumber];
 
   Future<void> initDatabases() async {
     if (_pagesDb != null && _wordsDb != null) return;
+    final activeInitialization = _databaseInitialization;
+    if (activeInitialization != null) {
+      await activeInitialization;
+      return;
+    }
 
+    final initialization = _openDatabases();
+    _databaseInitialization = initialization;
+    try {
+      await initialization;
+    } finally {
+      if (identical(_databaseInitialization, initialization)) {
+        _databaseInitialization = null;
+      }
+    }
+  }
+
+  Future<void> _openDatabases() async {
     final databasesPath = await getDatabasesPath();
     await Directory(databasesPath).create(recursive: true);
 
-    // 1. Copy taj-indopak-16-lines.db
     final pagesPath = join(databasesPath, 'taj-indopak-16-lines.db');
     if (!await File(pagesPath).exists()) {
-      ByteData data = await rootBundle.load('assets/quran/taj-indopak-16-lines.db');
-      List<int> bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      final data = await rootBundle.load('assets/quran/taj-indopak-16-lines.db');
+      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
       await File(pagesPath).writeAsBytes(bytes);
     }
 
-    // 2. Copy indopak-nastaleeq.db
     final wordsPath = join(databasesPath, 'indopak-nastaleeq.db');
     if (!await File(wordsPath).exists()) {
-      ByteData data = await rootBundle.load('assets/quran/indopak-nastaleeq.db');
-      List<int> bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      final data = await rootBundle.load('assets/quran/indopak-nastaleeq.db');
+      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
       await File(wordsPath).writeAsBytes(bytes);
     }
 
@@ -80,14 +80,12 @@ class QuranDbService {
 
     try {
       final surahPages = await _pagesDb!.rawQuery(
-        'SELECT surah_number, MIN(page_number) as start_page FROM pages WHERE surah_number > 0 GROUP BY surah_number'
+        'SELECT surah_number, MIN(page_number) as start_page FROM pages WHERE surah_number > 0 GROUP BY surah_number',
       );
-      for (var row in surahPages) {
+      for (final row in surahPages) {
         final sNum = int.tryParse(row['surah_number'].toString()) ?? 0;
         final pNum = int.tryParse(row['start_page'].toString()) ?? 1;
-        if (sNum > 0) {
-          _surahPageCache[sNum] = pNum;
-        }
+        if (sNum > 0) _surahPageCache[sNum] = pNum;
       }
     } catch (_) {}
   }
@@ -275,9 +273,27 @@ class QuranDbService {
       orderBy: 'line_number ASC',
     );
 
-    List<QuranLine> lines = [];
+    final ranges = rawLines
+        .where((row) => row['line_type'] == 'ayah')
+        .map((row) => (
+              start: int.tryParse(row['first_word_id']?.toString() ?? ''),
+              end: int.tryParse(row['last_word_id']?.toString() ?? ''),
+            ))
+        .where((range) => range.start != null && range.end != null)
+        .toList();
 
-    for (var row in rawLines) {
+    final wordRows = ranges.isEmpty
+        ? <Map<String, dynamic>>[]
+        : await _wordsDb!.rawQuery(
+            'SELECT * FROM words WHERE id BETWEEN ? AND ? ORDER BY id ASC',
+            [
+              ranges.map((range) => range.start!).reduce((a, b) => a < b ? a : b),
+              ranges.map((range) => range.end!).reduce((a, b) => a > b ? a : b),
+            ],
+          );
+
+    final lines = <QuranLine>[];
+    for (final row in rawLines) {
       final lineNumber = row['line_number'] as int;
       final lineType = row['line_type'] as String;
       final isCentered = (row['is_centered'] as int?) == 1;
@@ -286,29 +302,24 @@ class QuranDbService {
           : null;
 
       String text = '';
-      List<Map<String, dynamic>> words = [];
-
+      List<Map<String, dynamic>> lineWords = [];
       if (lineType == 'surah_name') {
-        if (surahNumber != null) {
-          text = 'سُورَةُ ${quran.getSurahNameArabic(surahNumber)}';
-        } else {
-          text = 'سُورَة';
-        }
+        text = surahNumber != null
+            ? 'سُورَةُ ${quran.getSurahNameArabic(surahNumber)}'
+            : 'سُورَة';
       } else if (lineType == 'basmallah') {
         text = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
       } else if (lineType == 'ayah') {
-        final firstWordId = row['first_word_id'];
-        final lastWordId = row['last_word_id'];
-        if (firstWordId != null && lastWordId != null && firstWordId.toString().isNotEmpty && lastWordId.toString().isNotEmpty) {
-          final startId = int.parse(firstWordId.toString());
-          final endId = int.parse(lastWordId.toString());
-
-          final wordRows = await _wordsDb!.rawQuery(
-            'SELECT * FROM words WHERE id BETWEEN ? AND ? ORDER BY id ASC',
-            [startId, endId],
-          );
-          words = wordRows;
-          text = wordRows.map((w) => w['text']?.toString() ?? '').join(' ');
+        final startId = int.tryParse(row['first_word_id']?.toString() ?? '');
+        final endId = int.tryParse(row['last_word_id']?.toString() ?? '');
+        if (startId != null && endId != null) {
+          lineWords = wordRows
+              .where((word) {
+                final id = int.tryParse(word['id'].toString());
+                return id != null && id >= startId && id <= endId;
+              })
+              .toList();
+          text = lineWords.map((word) => word['text']?.toString() ?? '').join(' ');
         }
       }
 
@@ -319,7 +330,7 @@ class QuranDbService {
         isCentered: isCentered || lineType == 'surah_name' || lineType == 'basmallah',
         surahNumber: surahNumber,
         text: text,
-        words: words,
+        words: lineWords,
       ));
     }
 
@@ -328,10 +339,6 @@ class QuranDbService {
   }
 
   Future<int> getStartingPageForSurah(int surahNumber) async {
-    const explicitPages = {29: 396, 30: 404};
-    if (explicitPages.containsKey(surahNumber)) {
-      return explicitPages[surahNumber]!;
-    }
     if (_surahPageCache.containsKey(surahNumber)) {
       return _surahPageCache[surahNumber]!;
     }

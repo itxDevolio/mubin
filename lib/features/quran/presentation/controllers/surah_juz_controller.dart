@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/surah.dart';
+import '../../../../core/utils/search_text.dart';
 import 'quran_di_providers.dart';
 
 class SurahJuzState {
@@ -51,14 +52,14 @@ class SurahJuzController extends Notifier<SurahJuzState> {
       if (query.isEmpty) {
         state = state.copyWith(filteredSurahs: list);
       } else {
-        final queryLower = query.toLowerCase();
         final filtered = list
-            .where(
-              (s) =>
-                  s.nameEnglish.toLowerCase().contains(queryLower) ||
-                  s.nameArabic.contains(query) ||
-                  s.number.toString() == query,
-            )
+            .where((surah) => SearchText.matches(query, [
+                  surah.nameEnglish,
+                  surah.nameArabic,
+                  'surah ${surah.number}',
+                  'sura ${surah.number}',
+                  surah.number.toString(),
+                ]))
             .toList();
         state = state.copyWith(filteredSurahs: filtered);
       }

@@ -24,6 +24,11 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = "";
 
+  void _clearSearch() {
+    _searchController.clear();
+    if (mounted) setState(() => _searchQuery = '');
+  }
+
   @override
   void initState() {
     super.initState();
@@ -546,7 +551,7 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
                                       builder: (_) =>
                                           HadithDetailScreen(hadith: hadith),
                                     ),
-                                  );
+                                  ).then((_) => _clearSearch());
                                 },
                               );
                             },

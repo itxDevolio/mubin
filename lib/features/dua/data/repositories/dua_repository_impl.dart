@@ -1,6 +1,7 @@
 import '../../domain/entities/dua_entity.dart';
 import '../../domain/repositories/dua_repository.dart';
 import '../models/dua_constants.dart';
+import '../../../../core/utils/search_text.dart';
 
 class DuaRepositoryImpl implements DuaRepository {
   @override
@@ -15,13 +16,16 @@ class DuaRepositoryImpl implements DuaRepository {
 
   @override
   List<DuaEntity> searchDuas(String query) {
-    if (query.isEmpty) return DuaConstants.allDuas;
-    final lowerQuery = query.toLowerCase();
-    return DuaConstants.allDuas.where((dua) {
-      return dua.titleEn.toLowerCase().contains(lowerQuery) ||
-          dua.titleUr.contains(query) ||
-          dua.translationEn.toLowerCase().contains(lowerQuery) ||
-          dua.translationUr.contains(query);
-    }).toList();
+    if (query.trim().isEmpty) return DuaConstants.allDuas;
+    return DuaConstants.allDuas.where((dua) => SearchText.matches(query, [
+      dua.titleEn,
+      dua.titleUr,
+      dua.titlePs,
+      dua.arabic,
+      dua.translationEn,
+      dua.translationUr,
+      dua.translationPs,
+      dua.reference,
+    ])).toList();
   }
 }

@@ -19,11 +19,21 @@ class QuranAudioPlayerScreen extends ConsumerStatefulWidget {
 
 class _QuranAudioPlayerScreenState extends ConsumerState<QuranAudioPlayerScreen> {
   final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _searchController.dispose();
+    ref.read(surahJuzControllerProvider.notifier).searchSurah('');
     super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+    ref.read(surahJuzControllerProvider.notifier).searchSurah('');
   }
 
   @override
@@ -76,9 +86,11 @@ class _QuranAudioPlayerScreenState extends ConsumerState<QuranAudioPlayerScreen>
               vertical: 12.0,
             ),
             child: TextField(
-              onChanged: (val) => ref
-                  .read(surahJuzControllerProvider.notifier)
-                  .searchSurah(val),
+              controller: _searchController,
+              onChanged: (val) {
+                setState(() => _searchQuery = val);
+                ref.read(surahJuzControllerProvider.notifier).searchSurah(val);
+              },
               textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
               textAlign: isRtl ? TextAlign.right : TextAlign.left,
               cursorColor: AppColors.primaryTeal,
@@ -105,6 +117,12 @@ class _QuranAudioPlayerScreenState extends ConsumerState<QuranAudioPlayerScreen>
                   color: AppColors.primaryTeal,
                   size: 22,
                 ),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: _clearSearch,
+                      ),
                 filled: true,
                 fillColor: isDark
                     ? AppColors.surfaceDark
@@ -206,7 +224,9 @@ class _QuranAudioPlayerScreenState extends ConsumerState<QuranAudioPlayerScreen>
                                 builder: (context) =>
                                     const AudioPlayingScreen(),
                               ),
-                            );
+                            ).then((_) {
+                              if (mounted) _clearSearch();
+                            });
                           }
 
                           if (isCurrent) {

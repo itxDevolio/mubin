@@ -51,6 +51,11 @@ class AdHelper {
   static final Map<String, int> _debugActionCounts = {};
   static final ValueNotifier<bool> _canRequestAds = ValueNotifier(false);
   static final ValueNotifier<bool> _privacyOptionsRequired = ValueNotifier(false);
+  static const String _fullScreenImpressionCountKey =
+      'fullscreen_impressions_since_cooldown';
+  static const String _fullScreenCooldownUntilKey =
+      'fullscreen_ad_cooldown_until_ms';
+  static const Duration _fullScreenCooldown = Duration(minutes: 3);
 
   static ValueListenable<bool> get canRequestAds => _canRequestAds;
   static ValueListenable<bool> get privacyOptionsRequired =>
@@ -129,7 +134,10 @@ class AdHelper {
     }
 
     try {
-      if (!await _fullScreenAdsEnabled()) return;
+      if (!await _fullScreenAdsEnabled() ||
+          await _isFullScreenCooldownActive()) {
+        return;
+      }
       var ad = _appOpenAd;
       if (ad == null) {
         _loadAppOpenAd();
@@ -156,7 +164,7 @@ class AdHelper {
       _appOpenLoadedAt = null;
       _isShowingFullScreenAd = true;
       ad.fullScreenContentCallback = FullScreenContentCallback(
-        onAdImpression: (_) => _recordImpression('app_open'),
+        onAdImpression: (_) => _recordFullScreenImpression('app_open'),
         onAdDismissedFullScreenContent: (ad) {
           _isShowingFullScreenAd = false;
           ad.dispose();
@@ -292,6 +300,38 @@ class AdHelper {
     }
   }
 
+  static Future<bool> _isFullScreenCooldownActive() async {
+    final prefs = await SharedPreferences.getInstance();
+    final cooldownUntil = prefs.getInt(_fullScreenCooldownUntilKey) ?? 0;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (cooldownUntil > now) return true;
+    if (cooldownUntil != 0) {
+      await prefs.remove(_fullScreenCooldownUntilKey);
+      await prefs.setInt(_fullScreenImpressionCountKey, 0);
+    }
+    return false;
+  }
+
+  static Future<void> _recordFullScreenImpression(String placement) async {
+    await _recordImpression(placement);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (await _isFullScreenCooldownActive()) return;
+      final count = (prefs.getInt(_fullScreenImpressionCountKey) ?? 0) + 1;
+      if (count >= 3) {
+        await prefs.setInt(_fullScreenImpressionCountKey, 0);
+        await prefs.setInt(
+          _fullScreenCooldownUntilKey,
+          DateTime.now().add(_fullScreenCooldown).millisecondsSinceEpoch,
+        );
+      } else {
+        await prefs.setInt(_fullScreenImpressionCountKey, count);
+      }
+    } catch (error) {
+      debugPrint('Could not record full-screen impression: $error');
+    }
+  }
+
   static Future<int> _todayImpressions(String placement) async {
     final prefs = await SharedPreferences.getInstance();
     final date = DateTime.now().toIso8601String().split('T').first;
@@ -322,6 +362,7 @@ class AdHelper {
 
     if (!_canRequestAds.value ||
         _isShowingFullScreenAd ||
+        await _isFullScreenCooldownActive() ||
         !await _fullScreenAdsEnabled() ||
         !context.mounted) {
       onContinue();
@@ -367,7 +408,7 @@ class AdHelper {
 
     _isShowingFullScreenAd = true;
     ad.fullScreenContentCallback = FullScreenContentCallback(
-      onAdImpression: (_) => _recordImpression(placement),
+      onAdImpression: (_) => _recordFullScreenImpression(placement),
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
         _loadInterstitial();
@@ -425,6 +466,7 @@ class AdHelper {
   }) async {
     if (!_canRequestAds.value ||
         _isShowingFullScreenAd ||
+        await _isFullScreenCooldownActive() ||
         !await _fullScreenAdsEnabled()) {
       onRewarded();
       return;
@@ -450,7 +492,9 @@ class AdHelper {
         ],
       ),
     );
-    if (shouldWatch != true || !context.mounted) {
+    if (shouldWatch != true ||
+        !context.mounted ||
+        await _isFullScreenCooldownActive()) {
       onRewarded();
       return;
     }
@@ -464,7 +508,7 @@ class AdHelper {
           _isShowingFullScreenAd = true;
           ad.fullScreenContentCallback = FullScreenContentCallback(
             onAdImpression: (_) {
-              unawaited(_recordImpression('rewarded_download'));
+              unawaited(_recordFullScreenImpression('rewarded_download'));
               unawaited(_consumeRewardedDownloadMilestone());
             },
             onAdDismissedFullScreenContent: (ad) {

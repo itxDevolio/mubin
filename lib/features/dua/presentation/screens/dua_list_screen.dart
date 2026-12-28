@@ -8,11 +8,32 @@ import '../../domain/entities/dua_entity.dart';
 import 'dua_detail_screen.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
 
-class DuaListScreen extends ConsumerWidget {
+class DuaListScreen extends ConsumerStatefulWidget {
   const DuaListScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DuaListScreen> createState() => _DuaListScreenState();
+}
+
+class _DuaListScreenState extends ConsumerState<DuaListScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    ref.read(duaProvider.notifier).searchDuas('');
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+    ref.read(duaProvider.notifier).searchDuas('');
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(duaProvider);
     final settings = ref.watch(settingsControllerProvider);
     final isUrdu = settings.language == 'ur';
@@ -40,6 +61,11 @@ class DuaListScreen extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: TextField(
+              controller: _searchController,
+              onChanged: (value) {
+                setState(() => _searchQuery = value);
+                ref.read(duaProvider.notifier).searchDuas(value);
+              },
               textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
               textAlign: isRtl ? TextAlign.right : TextAlign.left,
               decoration: InputDecoration(
@@ -55,6 +81,12 @@ class DuaListScreen extends ConsumerWidget {
                   Icons.search,
                   color: AppColors.primaryTeal.withValues(alpha: 0.7),
                 ),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: _clearSearch,
+                      ),
                 filled: true,
                 fillColor: isDark ? Colors.black26 : Colors.white,
                 border: OutlineInputBorder(
@@ -85,9 +117,6 @@ class DuaListScreen extends ConsumerWidget {
                   vertical: 0,
                 ),
               ),
-              onChanged: (value) {
-                ref.read(duaProvider.notifier).searchDuas(value);
-              },
             ),
           ),
         ),
@@ -106,6 +135,7 @@ class DuaListScreen extends ConsumerWidget {
             isUrdu: isUrdu,
             isPashto: isPashto,
             fontFamily: fontFamily,
+            onSearchComplete: _clearSearch,
           ),
         },
       ),
@@ -119,6 +149,7 @@ class _DuaListView extends StatelessWidget {
   final bool isUrdu;
   final bool isPashto;
   final String fontFamily;
+  final VoidCallback onSearchComplete;
 
   const _DuaListView({
     required this.duas,
@@ -126,6 +157,7 @@ class _DuaListView extends StatelessWidget {
     required this.isUrdu,
     required this.isPashto,
     required this.fontFamily,
+    required this.onSearchComplete,
   });
 
   @override
@@ -177,6 +209,7 @@ class _DuaListView extends StatelessWidget {
           isUrdu: isUrdu,
           isPashto: isPashto,
           fontFamily: fontFamily,
+          onSearchComplete: onSearchComplete,
         );
       },
     );
@@ -191,6 +224,7 @@ class DuaTile extends StatelessWidget {
   final bool isUrdu;
   final bool isPashto;
   final String fontFamily;
+  final VoidCallback onSearchComplete;
 
   const DuaTile({
     super.key,
@@ -201,6 +235,7 @@ class DuaTile extends StatelessWidget {
     required this.isUrdu,
     required this.isPashto,
     required this.fontFamily,
+    required this.onSearchComplete,
   });
 
   @override
@@ -263,7 +298,7 @@ class DuaTile extends StatelessWidget {
                     initialIndex: index,
                   ),
                 ),
-              );
+              ).then((_) => onSearchComplete());
             },
           );
         },

@@ -16,7 +16,7 @@ class KhatamProgressCard extends StatelessWidget {
     this.isPashto = false,
   });
 
-  static const int _totalPages = 548;
+  static const int _totalPages = 608;
 
   @override
   Widget build(BuildContext context) {
