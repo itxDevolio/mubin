@@ -8,6 +8,7 @@ import '../models/book_model.dart';
 import '../models/chapter_model.dart';
 import '../models/hadith_model.dart';
 import '../datasources/hadith_local_data_source.dart';
+import '../../../../core/utils/search_text.dart';
 
 class HadithRepositoryImpl implements HadithRepository {
   final HadithLocalDataSource localDataSource;
@@ -153,6 +154,9 @@ class HadithRepositoryImpl implements HadithRepository {
           isUrdu ? 'hadithUrdu' : 'hadithEnglish': firstWords,
         });
       }
+      if (rawList.isEmpty) {
+        rawList = await _searchHadithsByEnglishPrefix(trimmedQuery);
+      }
 
       if (rawList.isNotEmpty) {
         await localDataSource.cacheHadiths(cacheKey, rawList);
@@ -220,6 +224,12 @@ class HadithRepositoryImpl implements HadithRepository {
           isUrdu ? 'hadithUrdu' : 'hadithEnglish': firstWords,
         });
       }
+      if (rawList.isEmpty) {
+        rawList = await _searchHadithsByEnglishPrefix(
+          trimmedQuery,
+          bookSlug: bookSlug,
+        );
+      }
 
       if (rawList.isNotEmpty) {
         await localDataSource.cacheHadiths(cacheKey, rawList);
@@ -242,6 +252,28 @@ class HadithRepositoryImpl implements HadithRepository {
       }
       return [];
     }
+  }
+
+  Future<List<dynamic>> _searchHadithsByEnglishPrefix(
+    String query, {
+    String? bookSlug,
+  }) async {
+    final compactQuery = SearchText.normalize(query).replaceAll(' ', '');
+    if (!RegExp(r'^[a-z]{3,6}$').hasMatch(compactQuery)) return [];
+
+    // Try natural word boundaries for compact prefixes such as `waq` -> `wa q`.
+    for (var splitAt = 2; splitAt <= compactQuery.length - 1; splitAt++) {
+      final candidate =
+          '${compactQuery.substring(0, splitAt)} ${compactQuery.substring(splitAt)}';
+      final params = <String, dynamic>{
+        'apiKey': apiKey,
+        'hadithEnglish': candidate,
+      };
+      if (bookSlug != null) params['book'] = bookSlug;
+      final results = await _fetchAllHadithsPages(params);
+      if (results.isNotEmpty) return results;
+    }
+    return [];
   }
 
   Future<List<dynamic>> _fetchAllHadithsPages(Map<String, dynamic> baseQueryParams) async {
