@@ -25,7 +25,12 @@ class SearchText {
         .map(normalize)
         .where((value) => value.isNotEmpty)
         .toList();
-    if (fields.any((value) => value.contains(normalizedQuery))) return true;
+    final compactQuery = normalizedQuery.replaceAll(' ', '');
+    if (fields.any((value) =>
+        value.contains(normalizedQuery) ||
+        value.replaceAll(' ', '').contains(compactQuery))) {
+      return true;
+    }
 
     final queryTokens = normalizedQuery.split(' ');
     return queryTokens.every((token) => fields.any((field) {
