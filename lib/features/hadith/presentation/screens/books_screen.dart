@@ -538,6 +538,7 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
 
                           Widget hadithCard = InkWell(
                             onTap: () {
+                              FocusManager.instance.primaryFocus?.unfocus();
                               hapticFeedBack();
                               AdHelper.maybeShowActionInterstitial(
                                 context,
@@ -815,6 +816,7 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
 
                         return InkWell(
                           onTap: () {
+                            FocusManager.instance.primaryFocus?.unfocus();
                             hapticFeedBack();
                             AdHelper.maybeShowActionInterstitial(
                               context,

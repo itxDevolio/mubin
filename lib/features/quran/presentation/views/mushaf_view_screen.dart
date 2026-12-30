@@ -43,6 +43,27 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
   static const int _totalPages = 548; // Total pages in the bundled IndoPak Mushaf database
   static const int _khatamDuaIndex = _totalPages;
   static const int _wrapPageIndex = _totalPages + 1;
+  static const Map<int, int> _juzStartPageOverrides = {
+    4: 56,
+    7: 110,
+    11: 182,
+    14: 236,
+    20: 344,
+    21: 362,
+    23: 398,
+  };
+  static final Map<String, int> _juzStartVerseToNumber =
+      _buildJuzStartVerseMap();
+
+  static Map<String, int> _buildJuzStartVerseMap() {
+    final startsByVerse = <String, int>{};
+    for (var juz = 1; juz <= 30; juz++) {
+      final firstEntry = quran.getSurahAndVersesFromJuz(juz).entries.first;
+      startsByVerse['${firstEntry.key}:${firstEntry.value.first}'] = juz;
+    }
+    return startsByVerse;
+  }
+
   int? _selectedSurah;
   int? _selectedAyah;
   bool _isLoadingPage = false;
@@ -513,6 +534,44 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
                           return const SizedBox.shrink();
                         }
 
+                        final firstAyahLine = lines.firstWhere(
+                          (candidate) => candidate.lineType == 'ayah',
+                          orElse: () => lines.first,
+                        );
+                        final isForcedJuzStartLine =
+                            _juzStartPageOverrides.containsValue(pageNumber) &&
+                                line.lineType == 'ayah' &&
+                                line.lineNumber == firstAyahLine.lineNumber;
+                        final isCanonicalJuzStartLine = line.words.any((word) {
+                          final surah =
+                              int.tryParse((word['surah'] ?? '').toString());
+                          final ayah =
+                              int.tryParse((word['ayah'] ?? '').toString());
+                          if (surah == null || ayah == null) return false;
+
+                          final juzNumber =
+                              _juzStartVerseToNumber['$surah:$ayah'];
+                          if (juzNumber == null ||
+                              _juzStartPageOverrides.containsKey(juzNumber)) {
+                            return false;
+                          }
+
+                          // Mark only the first physical line containing the
+                          // exact opening verse of a juz.
+                          return !(prevLine?.words.any((previousWord) {
+                                final previousSurah = int.tryParse(
+                                  (previousWord['surah'] ?? '').toString(),
+                                );
+                                final previousAyah = int.tryParse(
+                                  (previousWord['ayah'] ?? '').toString(),
+                                );
+                                return previousSurah == surah &&
+                                    previousAyah == ayah;
+                              }) ??
+                              false);
+                        });
+                        final isJuzStartLine =
+                            isForcedJuzStartLine || isCanonicalJuzStartLine;
                         return Container(
                           padding: EdgeInsets.only(
                             top: (pageNumber == 1 || pageNumber == 2) ? 6.0 : 1.0,
@@ -521,18 +580,21 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
                             right: 4.0,
                           ),
                           decoration: BoxDecoration(
-                            border: (pageNumber == 1 || pageNumber == 2)
-                                ? null
-                                : Border(
-                                    bottom: BorderSide(
-                                      color: isDark
-                                          ? Colors.white.withValues(alpha: 0.18)
-                                          : Colors.black.withValues(alpha: 0.15),
-                                      width: 0.8,
-                                    ),
-                                  ),
+                            border: Border(
+                              bottom: BorderSide(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.18)
+                                    : Colors.black.withValues(alpha: 0.15),
+                                width: 0.8,
+                              ),
+                            ),
                           ),
-                          child: _buildLineWidget(line, isDark, pageNumber),
+                          child: _buildLineWidget(
+                            line,
+                            isDark,
+                            pageNumber,
+                            isJuzStartLine: isJuzStartLine,
+                          ),
                         );
                       }).toList(),
                     ),
@@ -793,7 +855,12 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
     );
   }
 
-  Widget _buildLineWidget(QuranLine line, bool isDark, int pageNumber) {
+  Widget _buildLineWidget(
+    QuranLine line,
+    bool isDark,
+    int pageNumber, {
+    bool isJuzStartLine = false,
+  }) {
     final bool isPage1Or2 = pageNumber == 1 || pageNumber == 2;
     final double textFontSize = isPage1Or2 ? 26.0 : 28.0;
 
@@ -955,6 +1022,10 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
         textColor = AppColors.accentGold;
       } else if (isHighlighted && widget.isBookmarkHighlight) {
         textColor = AppColors.primaryTeal;
+      } else if (quran.isSajdahVerse(wordSurah, wordAyah)) {
+        textColor = const Color(0xFFD32F2F);
+      } else if (isJuzStartLine) {
+        textColor = const Color(0xFF2E9B57);
       } else {
         textColor = isDark ? Colors.white : Colors.black87;
       }

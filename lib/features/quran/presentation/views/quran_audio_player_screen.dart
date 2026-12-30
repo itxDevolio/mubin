@@ -211,6 +211,7 @@ class _QuranAudioPlayerScreenState extends ConsumerState<QuranAudioPlayerScreen>
                         onTap: () {
                           void openPlayer() {
                             if (!context.mounted) return;
+                            FocusManager.instance.primaryFocus?.unfocus();
                             if (!isCurrent) {
                               ref
                                   .read(

@@ -230,6 +230,7 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
 
                             return InkWell(
                               onTap: () {
+                                FocusManager.instance.primaryFocus?.unfocus();
                                 hapticFeedBack();
                                 Navigator.push(
                                   context,
@@ -409,6 +410,7 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
 
                           return InkWell(
                             onTap: () {
+                              FocusManager.instance.primaryFocus?.unfocus();
                               hapticFeedBack();
                               AdHelper.maybeShowActionInterstitial(
                                 context,

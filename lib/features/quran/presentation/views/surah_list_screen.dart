@@ -217,6 +217,7 @@ class _SurahListScreenState extends ConsumerState<SurahListScreen> {
 
                     return InkWell(
                       onTap: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
                         final cachedStartingPage =
                             QuranDbService.getCachedStartingPageForSurah(surah.number);
                         AdHelper.maybeShowActionInterstitial(

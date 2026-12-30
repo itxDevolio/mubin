@@ -37,38 +37,20 @@ class QuranMetadataService {
     }
   }
 
-  // Exact 16-line IndoPak Mushaf 548-page Juz starting page mapping
+  // Actual Juz start pages in the bundled 548-page IndoPak Mushaf.
+  static const List<int> _indoPakJuzStartPages = [
+    1, 20, 38, 56, 74, 92, 110, 128, 146, 164,
+    182, 200, 218, 236, 254, 272, 290, 308, 326, 344,
+    362, 380, 398, 416, 434, 452, 470, 488, 508, 528,
+  ];
+
   int getJuzForIndoPakPage(int pageNumber) {
-    if (pageNumber < 20) return 1;
-    if (pageNumber < 38) return 2;
-    if (pageNumber < 56) return 3;
-    if (pageNumber < 74) return 4;
-    if (pageNumber < 92) return 5;
-    if (pageNumber < 110) return 6;
-    if (pageNumber < 128) return 7;
-    if (pageNumber < 146) return 8;
-    if (pageNumber < 164) return 9;
-    if (pageNumber < 182) return 10;
-    if (pageNumber < 200) return 11;
-    if (pageNumber < 218) return 12;
-    if (pageNumber < 236) return 13;
-    if (pageNumber < 254) return 14;
-    if (pageNumber < 272) return 15;
-    if (pageNumber < 290) return 16;
-    if (pageNumber < 308) return 17;
-    if (pageNumber < 326) return 18;
-    if (pageNumber < 344) return 19;
-    if (pageNumber < 362) return 20;
-    if (pageNumber < 380) return 21;
-    if (pageNumber < 398) return 22;
-    if (pageNumber < 416) return 23;
-    if (pageNumber < 434) return 24;
-    if (pageNumber < 452) return 25;
-    if (pageNumber < 470) return 26;
-    if (pageNumber < 488) return 27;
-    if (pageNumber < 506) return 28;
-    if (pageNumber < 524) return 29;
-    return 30;
+    for (var index = _indoPakJuzStartPages.length - 1;
+        index >= 0;
+        index--) {
+      if (pageNumber >= _indoPakJuzStartPages[index]) return index + 1;
+    }
+    return 1;
   }
 
   Future<Map<int, List<LineMarker>>> getLineMarkersForPage(

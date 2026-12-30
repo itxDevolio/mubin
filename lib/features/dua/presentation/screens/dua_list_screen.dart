@@ -283,6 +283,7 @@ class DuaTile extends StatelessWidget {
               : const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
         ),
         onTap: () {
+          FocusManager.instance.primaryFocus?.unfocus();
           AdHelper.maybeShowActionInterstitial(
             context,
             actionKey: 'dua_open',

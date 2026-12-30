@@ -231,6 +231,7 @@ class _JuzListScreenState extends ConsumerState<JuzListScreen> {
 
                           return InkWell(
                             onTap: () {
+                              FocusManager.instance.primaryFocus?.unfocus();
                               const juzPages = [
                                 1, 20, 38, 56, 74, 92, 110, 128, 146, 164,
                                 182, 200, 218, 236, 254, 272, 290, 308,
