@@ -40,7 +40,7 @@ class SettingsState {
     this.madhab = 'hanafi',
     this.themeMode = ThemeMode.system,
     this.calculationMethod = 'karachi',
-    this.notificationsEnabled = false,
+    this.notificationsEnabled = true,
     this.fajrNotification = true,
     this.dhuhrNotification = true,
     this.asrNotification = true,
@@ -108,7 +108,7 @@ class SettingsController extends Notifier<SettingsState> {
     final int themeIndex = box.get('themeMode', defaultValue: 0);
     
     // Notifications
-    final bool notifEnabled = box.get('notificationsEnabled', defaultValue: false);
+    final bool notifEnabled = box.get('notificationsEnabled', defaultValue: true);
     final bool fajr = box.get('fajrNotification', defaultValue: true);
     final bool dhuhr = box.get('dhuhrNotification', defaultValue: true);
     final bool asr = box.get('asrNotification', defaultValue: true);
@@ -117,6 +117,11 @@ class SettingsController extends Notifier<SettingsState> {
     final bool morningAdhkar = box.get('morningAdhkarNotification', defaultValue: true);
     final bool eveningAdhkar = box.get('eveningAdhkarNotification', defaultValue: true);
     final bool autoOpen = box.get('autoOpenOnPrayer', defaultValue: false);
+
+    // Ask for notification permission once on first launch and keep prayer reminders enabled by default.
+    if (!box.containsKey('notificationsEnabled')) {
+      Future.microtask(_enableNotificationsByDefault);
+    }
     
     final String morningTime = box.get('morningAdhkarTime', defaultValue: '07:00');
     final String eveningTime = box.get('eveningAdhkarTime', defaultValue: '17:00');
@@ -151,6 +156,17 @@ class SettingsController extends Notifier<SettingsState> {
       morningAdhkarTime: morningTime,
       eveningAdhkarTime: eveningTime,
     );
+  }
+
+  Future<void> _enableNotificationsByDefault() async {
+    final box = Hive.box(DbConstants.appBox);
+    if (box.containsKey('notificationsEnabled')) return;
+
+    await box.put('notificationsEnabled', true);
+    final status = await Permission.notification.request();
+    if (status.isGranted) {
+      await NotificationService().scheduleAllNotifications();
+    }
   }
 
   Future<void> toggleNotifications(bool value) async {

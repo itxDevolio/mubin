@@ -40,7 +40,9 @@ class MushafViewScreen extends ConsumerStatefulWidget {
 class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
   late PageController _pageController;
   late int _currentPage;
-  final int _totalPages = 608; // Total pages in the bundled IndoPak Mushaf database
+  static const int _totalPages = 548; // Total pages in the bundled IndoPak Mushaf database
+  static const int _khatamDuaIndex = _totalPages;
+  static const int _wrapPageIndex = _totalPages + 1;
   int? _selectedSurah;
   int? _selectedAyah;
   bool _isLoadingPage = false;
@@ -301,6 +303,9 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final settings = ref.watch(settingsControllerProvider);
+    final isUrdu = settings.language == 'ur';
+    final isPashto = settings.language == 'ps';
     final isDark = Theme
         .of(context)
         .brightness == Brightness.dark;
@@ -365,9 +370,30 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
       body: SafeArea(
         child: PageView.builder(
           controller: _pageController,
-          itemCount: _totalPages,
+          itemCount: _totalPages + 2,
           reverse: true, // Always traditional Right-to-Left Mushaf reading direction regardless of language
           onPageChanged: (idx) {
+            if (idx == _wrapPageIndex) {
+              setState(() {
+                _currentPage = 1;
+                _selectedSurah = null;
+                _selectedAyah = null;
+              });
+              _pageController.jumpToPage(0);
+              _loadPage(1);
+              _prefetchAdjacentPages(1);
+              if (widget.shouldUpdateProgress) {
+                ref.read(quranProgressControllerProvider.notifier).updateProgress(1);
+              }
+              return;
+            }
+            if (idx == _khatamDuaIndex) {
+              setState(() {
+                _selectedSurah = null;
+                _selectedAyah = null;
+              });
+              return;
+            }
             final newPage = idx + 1;
             setState(() {
               _currentPage = newPage;
@@ -382,7 +408,10 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
             }
           },
           itemBuilder: (context, index) {
-            final pageNumber = index + 1;
+            if (index == _khatamDuaIndex) {
+              return _buildKhatamDuaPage(isDark, isUrdu, isPashto);
+            }
+            final pageNumber = index == _wrapPageIndex ? 1 : index + 1;
             final lines = _pageLinesCache[pageNumber];
             if (lines == null) {
               final loadError = _pageLoadErrors[pageNumber];
@@ -514,6 +543,193 @@ class _MushafViewScreenState extends ConsumerState<MushafViewScreen> {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _restartKhatam() async {
+    setState(() {
+      _currentPage = 1;
+      _selectedSurah = null;
+      _selectedAyah = null;
+    });
+    _pageController.jumpToPage(0);
+    _loadPage(1);
+    _prefetchAdjacentPages(1);
+    if (widget.shouldUpdateProgress) {
+      await ref.read(quranProgressControllerProvider.notifier).updateProgress(1);
+    }
+  }
+
+  Widget _buildKhatamDuaPage(bool isDark, bool isUrdu, bool isPashto) {
+    final textColor = isDark ? Colors.white : const Color(0xFF24332F);
+    final surfaceColor = isDark ? const Color(0xFF1B2925) : Colors.white;
+    final fontFamily = isUrdu ? 'NotoNastaliqUrdu' : (isPashto ? 'Amiri' : 'Poppins');
+    final textDirection = isUrdu || isPashto ? TextDirection.rtl : TextDirection.ltr;
+    final alignment = isUrdu || isPashto ? TextAlign.right : TextAlign.left;
+
+    final title = isUrdu
+        ? 'قرآنِ کریم مکمل کرنے پر مبارک باد'
+        : (isPashto ? 'د قرآن کریم د ختم مبارکي' : 'Congratulations on Completing the Quran');
+    const brandLine = 'MUBIN';
+    final brandCredit = isUrdu
+        ? 'کی جانب سے'
+        : (isPashto ? 'له لوري' : 'From the Mubin team');
+    final personalDua = isUrdu
+        ? 'سب سے پہلے اپنے لیے دل سے دعا کیجیے کہ اللہ تعالیٰ آپ کی تلاوت قبول فرمائے، آپ کی مغفرت کرے اور دنیا و آخرت میں بھلائی عطا فرمائے۔'
+        : (isPashto
+            ? 'تر هر څه مخکې د ځان لپاره په اخلاص دعا وکړئ: الله دې ستاسو تلاوت قبول کړي، تاسو وبښي او په دنیا او آخرت کې خیر درکړي.'
+            : 'First, make a heartfelt dua for yourself. May Allah accept your recitation, forgive you, and grant you goodness in this life and the Hereafter.');
+    final familyDua = isUrdu
+        ? 'اپنے والدین، گھر والوں اور عزیز دوستوں کو بھی خلوص کے ساتھ دعاؤں میں یاد رکھیے۔ اللہ تعالیٰ سب کو صحت، عافیت، ہدایت اور اپنی رحمت عطا فرمائے۔'
+        : (isPashto
+            ? 'مور او پلار، د کورنۍ غړي او ګران ملګري هم په خپلو دعاوو کې یاد کړئ. الله دې ټولو ته روغتیا، عافیت، هدایت او خپل رحمت ورکړي.'
+            : 'Remember your parents, family, and dear friends in your duas too. May Allah bless them with health, well-being, guidance, and His mercy.');
+    final developersDua = isUrdu
+        ? 'مبین کے ڈویلپرز کو بھی تہِ دل سے دعا میں یاد فرمائیے۔ اللہ تعالیٰ ان کی محنت اور اس ایپ کو قبول فرمائے، انہیں عذاب سے محفوظ رکھے اور اس ایپ کو ان کے لیے جنت الفردوس کا ذریعہ بنائے۔ آمین۔'
+        : (isPashto
+            ? 'د مبین جوړوونکي هم په مینه او اخلاص دعا کې یاد کړئ. الله دې د دوی هڅه او دا اپ قبول کړي، له عذابه دې وساتي او د جنت الفردوس وسیله دې ورته وګرځوي. آمین.'
+            : 'Please remember Mubin’s developers sincerely in your duas. May Allah accept their work and this app, protect them from punishment, and make it a means for them to attain Jannatul Firdaus. Ameen.');
+    final worldDua = isUrdu
+        ? 'آخر میں پوری امت اور دنیا بھر کے لوگوں کے لیے دعا کیجیے۔ اللہ تعالیٰ سب کو امن، ہدایت اور آسانی عطا فرمائے، مصیبت زدہ لوگوں کی مدد فرمائے اور ہم سب کو جہنم سے نجات دے کر جنت الفردوس نصیب فرمائے۔ آمین۔'
+        : (isPashto
+            ? 'د ټول امت او د نړۍ د خلکو لپاره هم دعا وکړئ. الله دې ټولو ته امن او اساني ورکړي، د ستونزو او جګړو ځپلو خلکو مرسته دې وکړي، او موږ ټولو ته دې له دوزخه نجات او جنت الفردوس راکړي. آمین.'
+            : 'Finally, pray for the Ummah and people everywhere. May Allah bring peace, guidance, and ease, help those facing hardship, and save us all from the Fire and grant us Jannatul Firdaus. Ameen.');
+    final restartLabel = isUrdu ? 'دوبارہ شروع کریں' : (isPashto ? 'بیا پیل کړئ' : 'Start again');
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 34, 24, 28),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                brandLine,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.primaryTeal,
+                  fontSize: 32,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2.2,
+                  height: 1.1,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                brandCredit,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppColors.primaryTeal.withValues(alpha: 0.82),
+                  fontSize: isUrdu ? 13 : 12,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: fontFamily,
+                  height: isUrdu ? 1.8 : 1.4,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: isUrdu ? 20 : 22,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: fontFamily,
+                  height: isUrdu ? 1.9 : 1.4,
+                ),
+              ),
+              const SizedBox(height: 28),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+                decoration: BoxDecoration(
+                  color: surfaceColor,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: AppColors.primaryTeal.withValues(alpha: isDark ? 0.28 : 0.14),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: isDark ? 0.12 : 0.045),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      personalDua,
+                      textAlign: alignment,
+                      textDirection: textDirection,
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: isUrdu ? 14 : 15,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: fontFamily,
+                        height: isUrdu ? 2.0 : 1.8,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      familyDua,
+                      textAlign: alignment,
+                      textDirection: textDirection,
+                      style: TextStyle(
+                        color: textColor.withValues(alpha: 0.84),
+                        fontSize: isUrdu ? 14 : 15,
+                        fontFamily: fontFamily,
+                        height: isUrdu ? 2.0 : 1.8,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      developersDua,
+                      textAlign: alignment,
+                      textDirection: textDirection,
+                      style: TextStyle(
+                        color: textColor.withValues(alpha: 0.84),
+                        fontSize: isUrdu ? 14 : 15,
+                        fontFamily: fontFamily,
+                        height: isUrdu ? 2.0 : 1.8,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      worldDua,
+                      textAlign: alignment,
+                      textDirection: textDirection,
+                      style: TextStyle(
+                        color: textColor.withValues(alpha: 0.84),
+                        fontSize: isUrdu ? 14 : 15,
+                        fontFamily: fontFamily,
+                        height: isUrdu ? 2.0 : 1.8,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+              Center(
+                child: FilledButton(
+                  onPressed: _restartKhatam,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primaryTeal,
+                    padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: Text(
+                    restartLabel,
+                    style: TextStyle(fontFamily: fontFamily, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -116,7 +116,7 @@ class NotificationService {
     await init();
 
     final box = Hive.box(DbConstants.appBox);
-    final bool enabled = box.get('notificationsEnabled', defaultValue: false);
+    final bool enabled = box.get('notificationsEnabled', defaultValue: true);
 
     // Cancel all existing to prevent ghost notifications or overlaps
     await _notificationsPlugin.cancelAll();
